@@ -23,7 +23,8 @@ double precision,parameter:: tGridSaveInterval=T_GSAVE,tContourSaveInterval=T_CS
 double precision,parameter:: vm11=V_11, vm12=V_12, vm21=V_21, vm22=V_22
 double precision,parameter:: hAvgLayer1=H_BAR1, hAvgLayer2=H_BAR2, densityRatio=DEN_RAT
 double precision,parameter:: gravity=ACC_GRAV, ctsq1=C_MODE1, ctsq2=C_MODE2
-double precision,parameter:: thermDampRate=R_THERM, hyperviscDampRate=D_RATE, hyperviscPower=POW_HYPER
+double precision,parameter:: thermDampRate1=R_THERM1, thermDampRate2=R_THERM2
+double precision,parameter:: hyperviscDampRate=D_RATE, hyperviscPower=POW_HYPER
 double precision,parameter:: rmsPvForcing=FQ_RMS, tPvForcingDecorrelation=T_FQ
 integer,parameter:: minSpherHarmDegree=N_BEG, maxSpherHarmDegree=N_END
 ! vmij       : Coefficients to convert layer quantities to mode quantities;
@@ -38,7 +39,7 @@ integer,parameter:: minSpherHarmDegree=N_BEG, maxSpherHarmDegree=N_END
 ! gravity    : The acceleration due to gravity (see hinvert script)
 ! ctsq1      : Short-scale gravity-wave speed associated with 1st vertical mode
 ! ctsq2      : Short-scale gravity-wave speed associated with 2nd vertical mode
-! thermDampRate        : thermal damping rate
+! thermDampRate1,thermDampRate2  : thermal damping rates in layers 1 & 2
 ! hyperviscDampRate      : hyperviscDampRate*fpole is the hyperviscous damping rate on wavenumber numLatGridPts
 ! hyperviscPower        : power of hyperviscosity
 ! rmsPvForcing      : r.m.s. PV forcing amplitude

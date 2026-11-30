@@ -51,18 +51,16 @@ open(11,file='qq_init.r8',form='unformatted', &
 
 ! Layer 1:
 do i=1,numLongGridPts
-   qq(:,i)=qAnom1-mrat2*qAnom2(:,i)
+   qq(:,i)=qAnom1+vt12*qAnom2(:,i)
 enddo
 write(11,rec=1) zero,qq
 
 ! Layer 2:
 do i=1,numLongGridPts
-   qq(:,i)=qAnom1+mrat1*qAnom2(:,i)
+   qq(:,i)=qAnom1+vt22*qAnom2(:,i)
 enddo
 write(11,rec=2) zero,qq
 
-! Here, mrat1=m_1/(m_1+m_2) and mrat2=m_2/(m_1+m_2) where
-! m_j is the mass of layer j --- see constants.f90.
 ! Note, above qAnom1 is the PV in mode 1 (barotropic) while qAnom2 is
 ! the PV in mode 2. These are projected onto layers 1 and 2
 ! in the two loops immediately above.

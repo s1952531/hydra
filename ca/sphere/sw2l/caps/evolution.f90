@@ -546,13 +546,12 @@ call latder(wka,wkh)                ! wkh = d(qd1)/d(lat)
 sqd1=-om1*wkg-v1*wkh
 
  !Add baroclinic PV forcing (qForcing) if present:
-if (forcing) sqd1=sqd1-mrat2*qForcing
- !mrat2 = m_2/(m_1+m_2) where m_j is the mass of layer j (see constants.f90)
+if (forcing) sqd1=sqd1+vt12*qForcing
 
  !Add non-conservative term associated with thermal damping if present:
 if (thermal) then
   do i=1,numLongGridPts
-    sqd1(:,i)=sqd1(:,i)+thermDampRate*(qAnom1(:,i)+cof)*(one-one/(one+h1(:,i)))
+    sqd1(:,i)=sqd1(:,i)+thermDampRate1*(qAnom1(:,i)+cof)*(one-one/(one+h1(:,i)))
   enddo
 endif
 
@@ -569,13 +568,12 @@ call latder(wka,wkh)                ! wkh = d(qd2)/d(lat)
 sqd2=-om2*wkg-v2*wkh
 
  !Add baroclinic PV forcing (qForcing) if present:
-if (forcing) sqd2=sqd2+mrat1*qForcing
- !mrat1 = m_1/(m_2+m_2) where m_j is the mass of layer j (see constants.f90)
+if (forcing) sqd2=sqd2+vt22*qForcing
 
  !Add non-conservative term associated with thermal damping if present:
 if (thermal) then
   do i=1,numLongGridPts
-    sqd2(:,i)=sqd2(:,i)+thermDampRate*(qAnom2(:,i)+cof)*(one-one/(one+h2(:,i)))
+    sqd2(:,i)=sqd2(:,i)+thermDampRate2*(qAnom2(:,i)+cof)*(one-one/(one+h2(:,i)))
   enddo
 endif
 
@@ -726,7 +724,7 @@ wke=d1*h1+om1*wkd+v1*wkc
  !Note om1 = u_1/r on rhs above
 
  !If thermal damping is present, add its contribution:
-if (thermal) wke=wke+thermDampRate*h1
+if (thermal) wke=wke+thermDampRate1*h1
 
  !Compute Laplacian of wke = div(h_1*(u_1,v_1)) after de-aliasing:
 call dealias(wke)
@@ -745,7 +743,7 @@ wke=d2*h2+om2*wkd+v2*wkc
  !Note om2 = u_2/r on rhs above
 
  !If thermal damping is present, add its contribution:
-if (thermal) wke=wke+thermDampRate*h2
+if (thermal) wke=wke+thermDampRate2*h2
 
  !Compute Laplacian of wke after de-aliasing:
 call dealias(wke)
@@ -979,10 +977,9 @@ wka=(u1**2+v1**2)/(one+h1)
 wkb=(u2**2+v2**2)/(one+h2)
 frmax=sqrt(max(csq1i*maxval(wka),csq2i*maxval(wkb)))
 
-wka=mrat1*(z1**2+mubar*z2**2)
+wka=mfac*(z1**2+mrat*z2**2)
 zrms=sqrt(average(wka))
-! above, mubar = (rho_2*H_2)/(rho_1*H_1) is the layer mass ratio
-! and mrat1 = 1/(1+mubar)
+! above, mfac = 1/(1+mrat) where mrat is the layer mass ratio
 
 !Increment the integral of |zeta|_max:
 twist=twist+dt*zmax
@@ -1057,20 +1054,17 @@ write(*,'(a,f13.6,a,f14.7,a,f14.7)') ' t = ',t,'     E = ',etot, &
 !-----------------------------------------------------------------
  !Compute 1d longitudinal power spectra for various fields and
  !for each vertical mode. Layer quantities F_j are projected
- !onto the barotropic mode using F_1*mrat1 + F_2*mrat2 and
- !onto the baroclinic mode using F_2 - F_1, where
- !mrat1 = m_1/(m_1+m_2) and mrat2 = m_2/(m_1+m_2),
- !with m_j equal to the mean mass of layer j.
+ !onto the barotropic & baroclinic modes (1 & 2):
 
 ! Relative vorticity:
 wka=z1
 call forfft(numLatGridPts,numLongGridPts,wka,trig,factors)
 wkb=z2
 call forfft(numLatGridPts,numLongGridPts,wkb,trig,factors)
-wkp=wka*mrat1+wkb*mrat2    !Barotropic
+wkp=wka*vm11+wkb*vm12      !Barotropic (mode 1)
 call longspec(wkp,spec1)
 spec1=log10(spec1+1.d-32)
-wkp=wkb-wka                !Baroclinic
+wkp=wka*vm21+wkb*vm22      !Baroclinic (mode 2)
 call longspec(wkp,spec2)
 spec2=log10(spec2+1.d-32)
 write(51,'(f13.6,1x,i5)') t,numLatGridPts
@@ -1079,10 +1073,10 @@ do m=1,numLatGridPts
 enddo
 
 ! Divergence:
-wkp=deltaSpec1*mrat1+deltaSpec2*mrat2    !Barotropic
+wkp=deltaSpec1*vm11+deltaSpec2*vm12      !Barotropic (mode 1)
 call longspec(wkp,spec1)
 spec1=log10(spec1+1.d-32)
-wkp=deltaSpec2-deltaSpec1                !Baroclinic
+wkp=deltaSpec1*vm21+deltaSpec2*vm22      !Baroclinic (mode 2)
 call longspec(wkp,spec2)
 spec2=log10(spec2+1.d-32)
 write(52,'(f13.6,1x,i5)') t,numLatGridPts
@@ -1091,10 +1085,10 @@ do m=1,numLatGridPts
 enddo
 
 ! Acceleration divergence:
-wkp=gammaSpec1*mrat1+gammaSpec2*mrat2    !Barotropic
+wkp=gammaSpec1*vm11+gammaSpec2*vm12      !Barotropic (mode 1)
 call longspec(wkp,spec1)
 spec1=log10(spec1+1.d-32)
-wkp=gammaSpec2-gammaSpec1                !Baroclinic
+wkp=gammaSpec1*vm21+gammaSpec2*vm22      !Baroclinic (mode 2)
 call longspec(wkp,spec2)
 spec2=log10(spec2+1.d-32)
 write(53,'(f13.6,1x,i5)') t,numLatGridPts
@@ -1107,10 +1101,10 @@ wka=h1
 call forfft(numLatGridPts,numLongGridPts,wka,trig,factors)
 wkb=h2
 call forfft(numLatGridPts,numLongGridPts,wkb,trig,factors)
-wkp=wka*mrat1+wkb*mrat2    !Barotropic
+wkp=wka*vm11+wkb*vm12      !Barotropic (mode 1)
 call longspec(wkp,spec1)
 spec1=log10(spec1+1.d-32)
-wkp=wkb-wka                !Baroclinic
+wkp=wka*vm21+wkb*vm22      !Baroclinic (mode 2)
 call longspec(wkp,spec2)
 spec2=log10(spec2+1.d-32)
 write(54,'(f13.6,1x,i5)') t,numLatGridPts

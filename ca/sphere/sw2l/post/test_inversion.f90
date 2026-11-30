@@ -32,7 +32,7 @@ double precision:: deltaSpec1(numLatGridPts,numLongGridPts),deltaSpec2(numLatGri
 double precision:: gammaSpec1(numLatGridPts,numLongGridPts),gammaSpec2(numLatGridPts,numLongGridPts)
 
  !Other:
-double precision:: wka(numLatGridPts,numLongGridPts)
+double precision:: wka(numLatGridPts,numLongGridPts),wkb(numLatGridPts,numLongGridPts)
 double precision:: t
 integer:: i,iopt
 
@@ -160,28 +160,36 @@ call main_invert(qSpec1,qSpec2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2
  !      hj, uj, vj, qj and zj are in physical space.
 
 wka = abs(h1-h1i)
-write(*,*) ' Max abs error in h1 = ',maxval(wka)
+wkb = abs(h1i)
+write(*,*) ' Max abs rel error in h1 = ',maxval(wka)/maxval(wkb)
 
 wka = abs(h2-h2i)
-write(*,*) ' Max abs error in h2 = ',maxval(wka)
+wkb = abs(h2i)
+write(*,*) ' Max abs rel error in h2 = ',maxval(wka)/maxval(wkb)
 
 wka = abs(u1-u1i)
-write(*,*) ' Max abs error in u1 = ',maxval(wka)
+wkb = abs(u1i)
+write(*,*) ' Max abs rel error in u1 = ',maxval(wka)/maxval(wkb)
 
 wka = abs(u2-u2i)
-write(*,*) ' Max abs error in u2 = ',maxval(wka)
+wkb = abs(u2i)
+write(*,*) ' Max abs rel error in u2 = ',maxval(wka)/maxval(wkb)
 
 wka = abs(v1-v1i)
-write(*,*) ' Max abs error in v1 = ',maxval(wka)
+wkb = abs(v1i)
+write(*,*) ' Max abs rel error in v1 = ',maxval(wka)/maxval(wkb)
 
 wka = abs(v2-v2i)
-write(*,*) ' Max abs error in v2 = ',maxval(wka)
+wkb = abs(v2i)
+write(*,*) ' Max abs rel error in v2 = ',maxval(wka)/maxval(wkb)
 
 wka = abs(z1-z1i)
-write(*,*) ' Max abs error in z1 = ',maxval(wka)
+wkb = abs(z1i)
+write(*,*) ' Max abs rel error in z1 = ',maxval(wka)/maxval(wkb)
 
 wka = abs(z2-z2i)
-write(*,*) ' Max abs error in z2 = ',maxval(wka)
+wkb = abs(z2i)
+write(*,*) ' Max abs rel error in z2 = ',maxval(wka)/maxval(wkb)
 
  !Save h:
 open(11,file='hh_init.r8',form='unformatted', &

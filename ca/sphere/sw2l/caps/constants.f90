@@ -44,7 +44,7 @@ double precision,parameter:: zero=0.d0,  one=1.d0, two=2.d0,  three=3.d0
 double precision,parameter:: four=4.d0, five=5.d0, six=6.d0, twelve=12.d0
 double precision,parameter:: f12=one/two,  f13=one/three,  f23=two/three
 double precision,parameter:: f14=one/four, f32=three/two,  f43=four/three
-double precision,parameter:: f53=five/three, f56=five/six, f74=7.d0/four
+double precision,parameter:: f56=five/six, f74=7.d0/four
 double precision,parameter:: f16=one/six, f112=one/twelve, f1112=11.d0/twelve
 double precision,parameter:: hpi=pi/two, twoPi=two*pi, fourpi=four*pi
 double precision,parameter:: small=1.d-12, small3=small*small*small
@@ -84,9 +84,9 @@ double precision,parameter:: ctsq1i=one/ctsq1, ctsq2i=one/ctsq2
  !Constant offset to remove for defining available potential energy:
 double precision,parameter:: dape=hAvgLayer1**2+densityRatio*hAvgLayer2*(two*hAvgLayer1+hAvgLayer2)
 
- !Mean layer depth & mass ratio, and related constants:
-double precision,parameter:: hrat=hAvgLayer2/hAvgLayer1,mubar=densityRatio*hrat
-double precision,parameter:: mrat1=one/(one+mubar),mrat2=mubar*mrat1
+ !Mean layer depth & mass ratio:
+double precision,parameter:: hrat=hAvgLayer2/hAvgLayer1,mrat=densityRatio*hrat
+double precision,parameter:: mfac=one/(one+mrat)
 
 !-------------------------------------------------------------------------
  !For optional stochastic forcing; number of spherical harmonics needed:
@@ -99,6 +99,6 @@ double precision,parameter:: dq=two*fpole/dble(numContoursTot), dqi=one/dq
 !-------------------------------------------------------------------------
  !Logicals:
 logical,parameter:: forcing=(rmsPvForcing > zero)
-logical,parameter:: thermal=(thermDampRate > zero)
+logical,parameter:: thermal=(thermDampRate1+thermDampRate2 > zero)
 
 end module constants
