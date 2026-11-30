@@ -35,7 +35,7 @@ double precision:: deltaSpec1(numLatGridPts,numLongGridPts),deltaSpec2(numLatGri
 double precision:: gammaSpec1(numLatGridPts,numLongGridPts),gammaSpec2(numLatGridPts,numLongGridPts)
 
  !Bottom topography and associated spectral fields (if used):
-double precision,allocatable,dimension(:,:):: botTopo,specDeltaTopoSrc,specGammaTopoSrc
+double precision,allocatable,dimension(:,:):: botTopo,deltaSpecTopoSrc,gammaSpecTopoSrc
 
  !Other quantities:
 double precision:: ekin,epot,etot,angm,t
@@ -48,16 +48,16 @@ call init_spectral
 
  !If fixed topography is present, allocate memory and read in its form:
 if (topoFlag) then
-  allocate(botTopo(numLatGridPts,numLongGridPts),specDeltaTopoSrc(numLatGridPts,numLongGridPts),specGammaTopoSrc(numLatGridPts,numLongGridPts))   
+  allocate(botTopo(numLatGridPts,numLongGridPts),deltaSpecTopoSrc(numLatGridPts,numLongGridPts),gammaSpecTopoSrc(numLatGridPts,numLongGridPts))   
   open(11,file='bb_init.r8',form='unformatted',&
         access='direct',status='old',recl=2*nbytes)
   read(11,rec=1) t,botTopo
   close(11)
   !Store its contribution to the gamma and delta source terms:
-  specGammaTopoSrc=csq1*botTopo
-  call forfft(numLatGridPts,numLongGridPts,specGammaTopoSrc,trig,factors)
-  call laplace(specGammaTopoSrc,specDeltaTopoSrc)
-  call revfft(numLatGridPts,numLongGridPts,specDeltaTopoSrc,trig,factors)
+  gammaSpecTopoSrc=csq1*botTopo
+  call forfft(numLatGridPts,numLongGridPts,gammaSpecTopoSrc,trig,factors)
+  call laplace(gammaSpecTopoSrc,deltaSpecTopoSrc)
+  call revfft(numLatGridPts,numLongGridPts,deltaSpecTopoSrc,trig,factors)
 endif
 
 write(*,*) ' Choose one of the following options:'
@@ -768,7 +768,7 @@ sds1=two*(wka*(z1-wka)-wkb*(wkb+d1))-usq1-d1**2-om1*wkg-v1*wkc
  !om1 = u_1/r on rhs above; *** wka & wkb now safe to re-use below ***
 
  !Add effect of fixed topography (if present) --- layer 1 only:
-if (topoFlag) sds1=sds1-specDeltaTopoSrc
+if (topoFlag) sds1=sds1-deltaSpecTopoSrc
 
  !Convert to semi-spectral space and de-alias:
 call dealias(sds1)
@@ -836,7 +836,7 @@ wke=d1*h1+om1*wkd+v1*wkc
  !Note om1 = u_1/r on rhs above
 
  !If thermal damping is present, add its contribution:
-if (thermal) wke=wke+thermDampRate*h1
+if (thermal) wke=wke+thermDampRate1*h1
 
  !Compute Laplacian of wke = div(h_1*(u_1,v_1)) after de-aliasing:
 call dealias(wke)
@@ -855,7 +855,7 @@ wke=d2*h2+om2*wkd+v2*wkc
  !Note om2 = u_2/r on rhs above
 
  !If thermal damping is present, add its contribution:
-if (thermal) wke=wke+thermDampRate*h2
+if (thermal) wke=wke+thermDampRate2*h2
 
  !Compute Laplacian of wke after de-aliasing:
 call dealias(wke)
@@ -889,7 +889,7 @@ wkb=csq1*h1+densityRatio*csq2*h2+f12*usq1
  !De-alias and convert to semi-spectral space:
 call dealias(wkb)
  !Add effect of fixed topography (if present) --- layer 1 only:
-if (topoFlag) wkb=wkb+specGammaTopoSrc
+if (topoFlag) wkb=wkb+gammaSpecTopoSrc
  !Calculate dB/d(lon) -> wkf (keep this semi-spectral):
 call deriv(numLatGridPts,numLongGridPts,rk,wkb,wkf)
 

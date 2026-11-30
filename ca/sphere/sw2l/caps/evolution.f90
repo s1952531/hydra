@@ -656,7 +656,7 @@ sds1=two*(wka*(z1-wka)-wkb*(wkb+d1))-usq1-d1**2-om1*wkg-v1*wkc
  !om1 = u_1/r on rhs above; *** wka & wkb now safe to re-use below ***
 
  !Add effect of fixed topography (if present) --- layer 1 only:
-if (topoFlag) sds1=sds1-specDeltaTopoSrc
+if (topoFlag) sds1=sds1-deltaSpecTopoSrc
 
  !Convert to semi-spectral space and de-alias:
 call dealias(sds1)
@@ -777,7 +777,7 @@ wkb=csq1*h1+densityRatio*csq2*h2+f12*usq1
  !De-alias and convert to semi-spectral space:
 call dealias(wkb)
  !Add effect of fixed topography (if present) --- layer 1 only:
-if (topoFlag) wkb=wkb+specGammaTopoSrc
+if (topoFlag) wkb=wkb+gammaSpecTopoSrc
  !Calculate dB/d(lon) -> wkf (keep this semi-spectral):
 call deriv(numLatGridPts,numLongGridPts,rk,wkb,wkf)
 

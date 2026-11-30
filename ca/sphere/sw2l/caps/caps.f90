@@ -94,16 +94,16 @@ endif
 
  !If fixed topography is present, allocate memory and read in its form:
 if (topoFlag) then
-  allocate(botTopo(numLatGridPts,numLongGridPts), specDeltaTopoSrc(numLatGridPts,numLongGridPts), specGammaTopoSrc(numLatGridPts,numLongGridPts))   
+  allocate(botTopo(numLatGridPts,numLongGridPts), deltaSpecTopoSrc(numLatGridPts,numLongGridPts), gammaSpecTopoSrc(numLatGridPts,numLongGridPts))   
   open(11,file = 'bb_init.r8',form = 'unformatted', &
         access = 'direct',status = 'old',recl = 2*nbytes)
   read(11,rec=1) t, botTopo
   close(11)
   !Store its contribution to the gamma and delta tendencies:
-  specGammaTopoSrc = csq1*botTopo
-  call forfft(numLatGridPts, numLongGridPts, specGammaTopoSrc, trig, factors)
-  call laplace(specGammaTopoSrc, specDeltaTopoSrc)
-  call revfft(numLatGridPts, numLongGridPts, specDeltaTopoSrc, trig, factors)
+  gammaSpecTopoSrc = csq1*botTopo
+  call forfft(numLatGridPts, numLongGridPts, gammaSpecTopoSrc, trig, factors)
+  call laplace(gammaSpecTopoSrc, deltaSpecTopoSrc)
+  call revfft(numLatGridPts, numLongGridPts, deltaSpecTopoSrc, trig, factors)
 endif
 
 !----------------------------------------------------------------------

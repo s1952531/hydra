@@ -29,7 +29,7 @@ double precision:: qSpec2(numLatGridPts,numLongGridPts), deltaSpec2(numLatGridPt
 double precision,allocatable,dimension(:,:):: qForcing
 
  !Bottom topography and spectral fields needed in evolution (if used):
-double precision,allocatable,dimension(:,:):: botTopo, specDeltaTopoSrc, specGammaTopoSrc
+double precision,allocatable,dimension(:,:):: botTopo, deltaSpecTopoSrc, gammaSpecTopoSrc
 
  !Time and twist variable:
 double precision:: t, twist
