@@ -66,13 +66,13 @@ read(11,rec=1) t, deltaSpec1
 read(11,rec=2) t, deltaSpec2
 close(11)
 
- !Ensure domain average is zero:
-call zeroavg(deltaSpec1)
-call zeroavg(deltaSpec2)
-
  !Convert to semi-spectral space as ds:
 call forfft(numLatGridPts,numLongGridPts,deltaSpec1,trig,factors) 
 call forfft(numLatGridPts,numLongGridPts,deltaSpec2,trig,factors) 
+
+ !Ensure domain average is zero:
+call remove_mean_spec(ds1)
+call remove_mean_spec(ds2)
 
 !----------------------------------------------------------------------
  !Read in gridded acceleration divergence, gs:
@@ -82,13 +82,13 @@ read(11,rec=1) t, gammaSpec1
 read(11,rec=2) t, gammaSpec2
 close(11)
 
- !Ensure domain average is zero:
-call zeroavg(gammaSpec1)
-call zeroavg(gammaSpec2)
-
  !Convert to semi-spectral space as gs:
 call forfft(numLatGridPts,numLongGridPts,gammaSpec1,trig,factors) 
 call forfft(numLatGridPts,numLongGridPts,gammaSpec2,trig,factors) 
+
+ !Ensure domain average is zero:
+call remove_mean_spec(gs1)
+call remove_mean_spec(gs2)
 
 !----------------------------------------------------------------------
  !Read h:

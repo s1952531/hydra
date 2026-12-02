@@ -216,7 +216,7 @@ do j=1,tempNumContoursTot
 enddo
 
 do iz=1,numLayers
-  if (layerLastContIdx(iz) .gt. 0) then
+  if (layerLastContIdx(iz) > 0) then
     do j=layerFirstContIdx(iz),layerLastContIdx(iz)
       contourIdxToLayerIdx(j)=iz
     enddo
@@ -276,11 +276,11 @@ ultraFineQ=zero
 
  !Determine crossing indices:
 do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
-  if (ntc(k) .ne. 0) then
+  if (ntc(k) /= 0) then
     jump=sign(1,ntc(k))
     ioff=numUltraFineLongGridPts+ilm1(k)+(1+jump)/2
     ncr=0
-    do while (ncr .ne. ntc(k))
+    do while (ncr /= ntc(k))
       i=1+mod(ioff+ncr,numUltraFineLongGridPts)
       rlatc=dlui*(hpi+atan(cx(k)*clonu(i)+cy(k)*slonu(i)))
       j=int(rlatc)+1
@@ -380,7 +380,7 @@ do popQIdx=levbeg,levend
     enddo
 
     do iy=0,numUltraFineLatGridPts-1
-      if (isy(iy) .ne. isy(iy+1)) then
+      if (isy(iy) /= isy(iy+1)) then
         ncr=ncr+1
         inc=(1-isy(iy))/2
         kib(ncr)=iy+1+ibx(ix,inc)
@@ -408,7 +408,7 @@ do popQIdx=levbeg,levend
     enddo
 
     do ix=1,numUltraFineLongGridPts
-      if (isx(ix) .ne. isx(ix+1)) then
+      if (isx(ix) /= isx(ix+1)) then
         ncr=ncr+1
         inc=(1-isx(ix))/2
         kib(ncr)=ibx(ix,1)+iy+1-inc
@@ -448,7 +448,7 @@ do popQIdx=levbeg,levend
        !Use last crossing (noc) in this box (kob) as the next node:
       icrn=icrtab(kob,noc)
        !icrn gives the next point after icr (icrn is leaving box kob)
-      do while (icrn .ne. icr)
+      do while (icrn /= icr)
         noctab(kob)=noc-1
          !noctab is usually zero now except for boxes with a
          !maximum possible 2 crossings

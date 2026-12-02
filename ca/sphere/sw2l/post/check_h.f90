@@ -43,8 +43,7 @@ double precision:: h1o(numLatGridPts,numLongGridPts),h2o(numLatGridPts,numLongGr
 double precision:: fs1(numLatGridPts,numLongGridPts),fs2(numLatGridPts,numLongGridPts)
 
 double precision:: wka(numLatGridPts,numLongGridPts),wkb(numLatGridPts,numLongGridPts)
-double precision:: rhs(numLatGridPts)
-double precision:: t,hnorm,avg
+double precision:: t,hnorm
 double precision:: em1,er1,em2,er2
 double precision:: wgt,wgtc
 integer:: i,m,iopt
@@ -66,8 +65,8 @@ read(11,rec=2) t, h2
 close(11)
 
  !Ensure domain average is zero:
-call zeroavg(h1)
-call zeroavg(h2)
+call remove_mean_phys(h1)
+call remove_mean_phys(h2)
 
  !Keep copies for computing differences below:
 h1i = h1
@@ -90,8 +89,8 @@ read(11,rec=2) t, zeta2
 close(11)
 
  !Ensure domain average is zero:
-call zeroavg(zeta1)
-call zeroavg(zeta2)
+call remove_mean_phys(zeta1)
+call remove_mean_phys(zeta2)
 
 !----------------------------------------------------------------------
  !Read gamma:
@@ -122,13 +121,8 @@ call forfft(numLatGridPts,numLongGridPts,fs1,trig,factors)
 call forfft(numLatGridPts,numLongGridPts,fs2,trig,factors)
 
  !Remove global mean values:
-rhs=fs1(:,1)*clat
-avg=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
-fs1(:,1)=fs1(:,1)-avg
-
-rhs=fs2(:,1)*clat
-avg=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
-fs2(:,1)=fs2(:,1)-avg
+call remove_mean_spec(fs1)
+call remove_mean_spec(fs2)
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Iterate to find h1 & h2, with all other quantities fixed:

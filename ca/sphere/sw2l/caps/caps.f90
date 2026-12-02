@@ -43,7 +43,7 @@ call initialise
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Start the time loop:
-do while (t .le. tsim)
+do while (t <= tsim)
 
    !Obtain new PV contours:
   call recont
@@ -74,7 +74,7 @@ subroutine initialise
 implicit none
 
 ! Local variables:
-double precision:: qTot(numLatGridPts,numLongGridPts) 
+double precision:: qTot1(numLatGridPts,numLongGridPts), qTot2(numLatGridPts,numLongGridPts)
 integer:: i, iz
 
 !----------------------------------------------------------------------
@@ -115,15 +115,6 @@ read(11,rec=1) t, qSpec1
 read(11,rec=2) t, qSpec2
 close(11)
 
- !Subtract planetary vorticity (cof), de-alias and convert to
- !semi-spectral space as qSpec1 & qSpec2:
-do i = 1,numLongGridPts
-  qSpec1(:,i) = qSpec1(:,i)-cof
-  qSpec2(:,i) = qSpec2(:,i)-cof
-enddo
-call dealias(qSpec1)
-call dealias(qSpec2)
-
 !----------------------------------------------------------------------
  !Read in gridded divergence, ds:
 open(11, file = 'dd_init.r8', form = 'unformatted', &
@@ -132,13 +123,13 @@ read(11,rec=1) t, deltaSpec1
 read(11,rec=2) t, deltaSpec2
 close(11)
 
- !Ensure domain average is zero:
-call zeroavg(deltaSpec1)
-call zeroavg(deltaSpec2)
+ !Convert to semi-spectral space as ds:
+call forfft(numLatGridPts, numLongGridPts, deltaSpec1, trig, factors)
+call forfft(numLatGridPts, numLongGridPts, deltaSpec2, trig, factors)
 
- !De-alias and convert to semi-spectral space as ds:
-call dealias(deltaSpec1)
-call dealias(deltaSpec2)
+ !Ensure domain average is zero:
+call remove_mean_spec(deltaSpec1)
+call remove_mean_spec(deltaSpec2)
 
 !----------------------------------------------------------------------
  !Read in gridded acceleration divergence, gs:
@@ -148,15 +139,25 @@ read(11,rec=1) t, gammaSpec1
 read(11,rec=2) t, gammaSpec2
 close(11)
 
- !Ensure domain average is zero:
-call zeroavg(gammaSpec1)
-call zeroavg(gammaSpec2)
+ !Convert to semi-spectral space as gs:
+call forfft(numLatGridPts, numLongGridPts, gammaSpec1, trig, factors)
+call forfft(numLatGridPts, numLongGridPts, gammaSpec2, trig, factors)
 
- !De-alias and convert to semi-spectral space as gs:
-call dealias(gammaSpec1)
-call dealias(gammaSpec2)
+ !Ensure domain average is zero:
+call remove_mean_spec(gammaSpec1)
+call remove_mean_spec(gammaSpec2)
 
 !----------------------------------------------------------------------
+ !Define PV anomaly (qt) needed for inversion below:
+do i=1,nt
+  qTot1(:,i)=qs1(:,i)-cof
+  qTot2(:,i)=qs2(:,i)-cof
+enddo
+
+ !Convert qt to semi-spectral space, as needed in the call below:
+call forfft(numLatGridPts, numLongGridPts, qTot1, trig, factors)
+call forfft(numLatGridPts, numLongGridPts, qTot2, trig, factors)
+
  !Obtain initial dimensionless height anomaly (h), velocity (u,v),
  !relative vorticity (z) and adjusted PV anomaly (q) consistent
  !with zero domain averaged relative vorticity in each layer:
@@ -168,9 +169,9 @@ v1 = zero
 v2 = zero
  !These quantities need initialisation before the first call in order
  !to measure convergence in subroutine main_invert:
-call main_invert(qSpec1,qSpec2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,zeta1,zeta2)
- !Note: qSpecj, deltaSpecj & gammaSpecj (j = 1 & 2) are in semi-spectral space while 
- !      hj, uj, vj, qAnomj and zj are in physical space.
+call main_invert(qTot1,qTot2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,zeta1,zeta2)
+ !Note: qTotj, deltaSpecj & gammaSpecj (j = 1 & 2) are in semi-spectral space while 
+ !      hj, uj, vj, qAnomj and zetaj are in physical space.
 
  !Define qResid to build initial PV contours in recontour below:
 do i = 1,numLongGridPts

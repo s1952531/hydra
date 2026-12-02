@@ -310,11 +310,11 @@ do iz=1,numLayers
 
      !Determine crossing indices:
     do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
-      if (ntc(k) .ne. 0) then
+      if (ntc(k) /= 0) then
         jump=sign(1,ntc(k))
         ioff=numFineLongGridPts+ilm1(k)+(1+jump)/2
         ncr=0
-        do while (ncr .ne. ntc(k))
+        do while (ncr /= ntc(k))
           i=1+mod(ioff+ncr,numFineLongGridPts)
           rlatc=dlfi*(hpi+atan(cx(k)*clonf(i)+cy(k)*slonf(i)))
           j=int(rlatc)+1
@@ -499,7 +499,7 @@ numNodesTot=0
  !              Begin a major loop over layers
  !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 do iz=1,numLayers
-  if (layerLastContIdx(iz) .gt. 0) then
+  if (layerLastContIdx(iz) > 0) then
     ! Then there are contours in this layer
 
     ! for this layer
@@ -524,7 +524,7 @@ do iz=1,numLayers
     ! Loop through the remaining contours
     do currContIdx=firstContIdx+1,lastContIdx 
       newQIdx=contsQIdx(currContIdx)                   ! find what q level this contour is in
-      if (newQIdx .gt. oldQIdx) then                            ! if the q level has increased, we are on a new level
+      if (newQIdx > oldQIdx) then                            ! if the q level has increased, we are on a new level
         popQsLastContIdx(numPopulatedQLvls)=currContIdx-1  ! so we know to store the previous contour as the final of the previous q level
         numPopulatedQLvls=numPopulatedQLvls+1                           ! and increment the number of populated q levels
         popQsFirstContIdx(numPopulatedQLvls)=currContIdx   ! Now store the first contour of the new q level
@@ -868,7 +868,7 @@ do iz=1,numLayers
           is=nextNode(i)
            !Generate the contour using nextNode() and finish when the
            !original node (i) is reached:
-          do while (is .ne. i) 
+          do while (is /= i) 
             npd=npd+1
             fac=one/sqrt(x(is)**2+y(is)**2+z(is)**2)
             xd(npd)=fac*x(is)
@@ -1149,7 +1149,7 @@ else
     lastNodeIdx=node(k+1)
     i=firstNodeIdx
     sum=zero
-    do while (i .ne. lastNodeIdx)
+    do while (i /= lastNodeIdx)
       sum=sum+e(i)
       i=nextr(i)
     enddo
@@ -1163,7 +1163,7 @@ else
        !Make the sum of e(i) equal to npseg
       fac=dble(npseg)/sum
       i=firstNodeIdx
-      do while (i .ne. lastNodeIdx)
+      do while (i /= lastNodeIdx)
         e(i)=fac*e(i)
         i=nextr(i)
       enddo

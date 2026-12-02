@@ -69,7 +69,7 @@ write(*,*) ' Option?'
 read(*,*) iopt
 write(*,*)
 
-if (iopt .eq. 0) then
+if (iopt == 0) then
    !Only find balance at t = 0 to initialise; read total PV:
   open(11,file='qq_init.r8',form='unformatted', &
         access='direct',status='old',recl=2*nbytes)
@@ -164,12 +164,12 @@ else
     iread=0
      !Read the PV anomaly from qAnom1.r4 & qAnom2.r4:
     read(30,rec=loop,iostat=iread) tr4,qqr4
-    if (iread .ne. 0) exit
+    if (iread /= 0) exit
     qAnom1=dble(qqr4)
     t=dble(tr4)
 
     read(40,rec=loop,iostat=iread) tr4,qqr4
-    if (iread .ne. 0) exit
+    if (iread /= 0) exit
     qAnom2=dble(qqr4)
     t=dble(tr4)
 
@@ -303,14 +303,14 @@ do i=1,nt
   zeta2(:,i)=q2(:,i)-cof
 enddo
 
- !Remove global average:
-zeta1=zeta1-average(zeta1)
-zeta2=zeta2-average(zeta2)
+ !Convert zeta to semi-spectral space for use in the loop below:
+call forfft(numLatGridPts,numLongGridPts,zeta1,trig,factors)
+call forfft(numLatGridPts,numLongGridPts,zeta2,trig,factors)
 
- !Convert to semi-spectral space for use in the loop below
-call forfft(ng,nt,zeta1,trig,factors)
-call forfft(ng,nt,zeta2,trig,factors)
- !Note, zeta1 & zeta2 will be redefined during the iteration.
+ !Remove global average:
+call remove_mean_spec(zeta1)
+call remove_mean_spec(zeta2)
+ !Note, z1 & z2 will be redefined during the iteration.
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Iteratively solve for hj, uj & vj (initial guess for dj = gj = 0):
@@ -318,7 +318,7 @@ call forfft(ng,nt,zeta2,trig,factors)
  !Energy norm error (must be > tole to start):
 enorm=one
 first=.true.
-do while (enorm .gt. tole)
+do while (enorm > tole)
    !Save previous fields to be able to compute error below:
   h1o=h1
   h2o=h2
@@ -459,7 +459,7 @@ enddo
  !Energy norm error (must be > tole to start):
 enorm=one
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-do while (enorm .gt. tole)
+do while (enorm > tole)
    !Save previous fields to be able to compute error below:
   h1o=h1
   h2o=h2
@@ -710,7 +710,7 @@ double precision:: wka(numLatGridPts,numLongGridPts),wkb(numLatGridPts,numLongGr
 double precision:: wke(numLatGridPts,numLongGridPts),wkf(numLatGridPts,numLongGridPts),wkg(numLatGridPts,numLongGridPts),wkh(numLatGridPts,numLongGridPts)
 double precision:: om1(numLatGridPts,numLongGridPts),om2(numLatGridPts,numLongGridPts)
 double precision:: usq1(numLatGridPts,numLongGridPts),usq2(numLatGridPts,numLongGridPts)
-double precision:: d1(numLatGridPts,numLongGridPts),d2(numLatGridPts,numLongGridPts),rhs(numLatGridPts),avgval
+double precision:: d1(numLatGridPts,numLongGridPts),d2(numLatGridPts,numLongGridPts)
 integer:: i
 
 !--------------------------------------------------------------
@@ -933,21 +933,11 @@ sgs2=wkg+wkh+fpole*wkf-sgs2
 
 !-----------------------------------------------------
  !Remove global mean values of sds & sgs:
-rhs=sds1(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
-sds1(:,1)=sds1(:,1)-avgval
+call remove_mean_spec(sds1)
+call remove_mean_spec(sds2)
 
-rhs=sds2(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
-sds2(:,1)=sds2(:,1)-avgval
-
-rhs=sgs1(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
-sgs1(:,1)=sgs1(:,1)-avgval
-
-rhs=sgs2(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
-sgs2(:,1)=sgs2(:,1)-avgval
+call remove_mean_spec(sgs1)
+call remove_mean_spec(sgs2)
 
 return
 end subroutine source
