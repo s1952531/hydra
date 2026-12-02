@@ -11,30 +11,30 @@ implicit none
 integer,parameter:: nlevm=10000
 
  !Contour arrays:
-double precision:: x(npm),y(npm),z(npm)
-integer:: firstNodeIdxList(nm),lastNodeIdxList(nm),numNodesOnContourList(nm),contsQIdx(nm),contourToLayerIdx(nm)
+double precision:: x(maxNodes),y(maxNodes),z(maxNodes)
+integer:: firstNodeIdxList(maxConts),lastNodeIdxList(maxConts),numNodesOnContourList(maxConts),contsQIdx(maxConts),contourToLayerIdx(maxConts)
 integer:: layerFirstNodeIdx(numLayers),layerLastNodeIdx(numLayers),layerFirstContIdx(numLayers),layerLastContIdx(numLayers)
-integer:: next(0:npm),numContoursTot,numNodesTot
+integer:: nextNode(0:maxNodes),numContoursTot,numNodesTot
 
  !Contour to grid conversion quantities (fine grid used in this module):
-double precision:: clonf(ntf),slonf(ntf)
-double precision,parameter:: dlf=twoPi/dble(ntf),dlfi=dble(ntf)/(twoPi+small)
+double precision:: clonf(numFineLongGridPts),slonf(numFineLongGridPts)
+double precision,parameter:: dlf=twoPi/dble(numFineLongGridPts),dlfi=dble(numFineLongGridPts)/(twoPi+small)
 
  !Contour to grid conversion quantities (ultra-fine grid used in congen):
-double precision:: clonu(ntu),slonu(ntu)
-double precision,parameter:: dlu=twoPi/dble(ntu),dlui=dble(ntu)/(twoPi+small)
+double precision:: clonu(numUltraFineLongGridPts),slonu(numUltraFineLongGridPts)
+double precision,parameter:: dlu=twoPi/dble(numUltraFineLongGridPts),dlui=dble(numUltraFineLongGridPts)/(twoPi+small)
 
  !Weight arrays for grid to ultra-fine grid interpolation:
-double precision:: w00(mgu,mgu),w10(mgu,mgu)
-double precision:: w01(mgu,mgu),w11(mgu,mgu)
-integer:: ixfw(ntu),iyfw(ngu)
-integer:: ix0w(ntu),iy0w(ngu)
-integer:: ix1w(ntu),iy1w(ngu)
+double precision:: w00(ultraFineGridRatio,ultraFineGridRatio),w10(ultraFineGridRatio,ultraFineGridRatio)
+double precision:: w01(ultraFineGridRatio,ultraFineGridRatio),w11(ultraFineGridRatio,ultraFineGridRatio)
+integer:: ixfw(numUltraFineLongGridPts),iyfw(numUltraFineLatGridPts)
+integer:: ix0w(numUltraFineLongGridPts),iy0w(numUltraFineLatGridPts)
+integer:: ix1w(numUltraFineLongGridPts),iy1w(numUltraFineLatGridPts)
 
  !Grid -> Contour arrays:
-double precision:: xgu(ntu+1),ygu(0:ngu)
+double precision:: xgu(numUltraFineLongGridPts+1),ygu(0:numUltraFineLatGridPts)
 double precision:: qlev(2*nlevm),qoff
-integer(kind=dbleint):: ibx(ntu,0:1)
+integer(kind=dbleint):: ibx(numUltraFineLongGridPts,0:1)
 
  !Half-grid -> Full-grid tri-diagonal arrays:
 double precision:: etd(numLongGridPts),htd(numLongGridPts),ptd(numLongGridPts),xndeno
@@ -43,10 +43,10 @@ double precision:: etd(numLongGridPts),htd(numLongGridPts),ptd(numLongGridPts),x
 double precision:: fcor(numLatGridPts)
 
 !Constants used in contour node placement (Fontane & Dritschel JCP 2009):
-double precision,parameter:: amu=0.2d0, ell=6.25d0*dl
+double precision,parameter:: amu=0.2d0, ell=6.25d0*longGridSpacing
 double precision,parameter:: elf=one/ell**2, densf=one/(amu*sqrt(ell))
 double precision,parameter:: dm=amu**2*ell/four, dm2=dm**2, dmsq=four*dm2
-double precision,parameter:: dmi=two/dm, d4small=small*dl**4
+double precision,parameter:: dmi=two/dm, d4small=small*longGridSpacing**4
 
 
 !::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -63,17 +63,17 @@ subroutine init_contours
 implicit none
 
 double precision:: fac,pxu,pyu,pxc,pyc,rlonu,rlonf
-integer(kind=dbleint):: ngulong
+integer(kind=dbleint):: numUltraFineLatGridPtslong
 integer:: ixu,iyu,ix,iy,ixx,iyy,popQIdx,i,j
 
 !--------------------------------------------------------------------
  !Initialise area weights for interpolation of residual PV (qResid) 
  !onto the ultra-fine horizontal grid:
-fac=one/dble(mgu)
-do ixu=1,mgu
+fac=one/dble(ultraFineGridRatio)
+do ixu=1,ultraFineGridRatio
   pxu=fac*dble(ixu-1)
   pxc=one-pxu
-  do iyu=1,mgu
+  do iyu=1,ultraFineGridRatio
     pyu=fac*dble(iyu-1)
     pyc=one-pyu
     w00(iyu,ixu)=pyc*pxc
@@ -84,59 +84,59 @@ do ixu=1,mgu
 enddo
 
  !modulo values to access above weights:
-do ix=1,ntu
-  ixx=(ix-1)/mgu
+do ix=1,numUltraFineLongGridPts
+  ixx=(ix-1)/ultraFineGridRatio
   ix0w(ix)=1+ixx
   ix1w(ix)=2+ixx-numLongGridPts*(ix0w(ix)/numLongGridPts)
-  ixfw(ix)=ix-mgu*ixx
+  ixfw(ix)=ix-ultraFineGridRatio*ixx
 enddo
 
-do iy=1,ngu-1
-  iyy=iy/mgu
+do iy=1,numUltraFineLatGridPts-1
+  iyy=iy/ultraFineGridRatio
   iy0w(iy)=iyy
   iy1w(iy)=1+iyy
-  iyfw(iy)=1+iy-mgu*iyy
+  iyfw(iy)=1+iy-ultraFineGridRatio*iyy
 enddo
 
 !--------------------------------------------------------------
  !Quantities needed in generating new contours (ugrid2con):
-qoff=dq*dble(nlevm)
+qoff=pvJump*dble(nlevm)
 ! qoff: should be a large integer multiple of the 
-!       contour interval, dq.  The multiple should exceed 
+!       contour interval, pvJump.  The multiple should exceed 
 !       the maximum expected number of contour levels.
 
 do popQIdx=1,2*nlevm
-  qlev(popQIdx)=(dble(popQIdx)-f12)*dq-qoff
+  qlev(popQIdx)=(dble(popQIdx)-f12)*pvJump-qoff
 enddo
 
  !Fixed arrays:
-do i=1,ntu
+do i=1,numUltraFineLongGridPts
   rlonu=dlu*dble(i-1)-pi
   clonu(i)=cos(rlonu)
   slonu(i)=sin(rlonu)
 enddo
 
  !Coordinates of grid lines (longitudes and latitudes):
-do ix=1,ntu+1
-  xgu(ix)=glxu*dble(ix-1)-pi
+do ix=1,numUltraFineLongGridPts+1
+  xgu(ix)=ultraFineLongGridSpacing*dble(ix-1)-pi
 enddo
-do iy=0,ngu
-  ygu(iy)=glyu*dble(iy)-hpi
+do iy=0,numUltraFineLatGridPts
+  ygu(iy)=ultraFineLatGridSpacing*dble(iy)-hpi
 enddo
 
  !Grid box reference indices:
-ngulong=ngu
-do ix=1,ntu
-  ibx(ix,1)=ngulong*(ix-1)
+numUltraFineLatGridPtslong=numUltraFineLatGridPts
+do ix=1,numUltraFineLongGridPts
+  ibx(ix,1)=numUltraFineLatGridPtslong*(ix-1)
 enddo
-do ix=2,ntu
+do ix=2,numUltraFineLongGridPts
   ibx(ix,0)=ibx(ix-1,1)
 enddo
-ibx(1,0)=ibx(ntu,1)
+ibx(1,0)=ibx(numUltraFineLongGridPts,1)
 
 !-----------------------------------------------
  !Fixed arrays:
-do i=1,ntf
+do i=1,numFineLongGridPts
   rlonf=dlf*dble(i-1)-pi
   clonf(i)=cos(rlonf)
   slonf(i)=sin(rlonf)
@@ -144,7 +144,7 @@ enddo
 
  !Coriolis frequency (f):
 do j=1,numLatGridPts
-  fcor(j)=fpole*sin((dble(j)-f12)*dl-hpi)
+  fcor(j)=fpole*sin((dble(j)-f12)*longGridSpacing-hpi)
 enddo
 
 !----------------------------------------------------------------------
@@ -162,8 +162,8 @@ do j=2,numLongGridPts
   etd(j)=-f16*htd(j)
 enddo
 
-ptd(ntm1)=etd(ntm1)+ptd(ntm1)
-do j=ntm2,1,-1
+ptd(numLatGridPts-1)=etd(numLatGridPts-1)+ptd(numLatGridPts-1)
+do j=numLatGridPts-2,1,-1
   ptd(j)=etd(j)*ptd(j+1)+ptd(j)
 enddo
 
@@ -209,15 +209,15 @@ do i=1,numLatGridPts
   vv(0,ic,1)=-v1(1,i)
   vv(0,ic,2)=-v2(1,i)
 
-  uu(ngp1,i,1)=-u1(numLatGridPts,ic)
-  uu(ngp1,i,2)=-u2(numLatGridPts,ic)
-  vv(ngp1,i,1)=-v1(numLatGridPts,ic)
-  vv(ngp1,i,2)=-v2(numLatGridPts,ic)
+  uu(numLatGridPts+1,i,1)=-u1(numLatGridPts,ic)
+  uu(numLatGridPts+1,i,2)=-u2(numLatGridPts,ic)
+  vv(numLatGridPts+1,i,1)=-v1(numLatGridPts,ic)
+  vv(numLatGridPts+1,i,2)=-v2(numLatGridPts,ic)
 
-  uu(ngp1,ic,1)=-u1(numLatGridPts,i)
-  uu(ngp1,ic,2)=-u2(numLatGridPts,i)
-  vv(ngp1,ic,1)=-v1(numLatGridPts,i)
-  vv(ngp1,ic,2)=-v2(numLatGridPts,i)
+  uu(numLatGridPts+1,ic,1)=-u1(numLatGridPts,i)
+  uu(numLatGridPts+1,ic,2)=-u2(numLatGridPts,i)
+  vv(numLatGridPts+1,ic,1)=-v1(numLatGridPts,i)
+  vv(numLatGridPts+1,ic,2)=-v2(numLatGridPts,i)
 enddo
 
  !Loop over layers:
@@ -226,13 +226,13 @@ do iz=1,numLayers
   if (layerLastContIdx(iz) > 0) then
      !Bi-linearly zonal and meridional velocity at the contour nodes (x,y,z):
     do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
-      ri=dli*(pi+atan2(y(k),x(k)))
+      ri=recipLongGridSpacing*(pi+atan2(y(k),x(k)))
       i=1+int(ri)
       ip1=1+mod(i,numLongGridPts)
       bbl=dble(i)-ri
       abl=one-bbl
 
-      rj=dli*(hpidl+asin(z(k)))
+      rj=recipLongGridSpacing*(latGridOffset+asin(z(k)))
       j=int(rj)
       jp1=j+1
       cbl=rj-dble(j)
@@ -269,7 +269,7 @@ implicit none
 double precision:: qc(numLatGridPts,numLongGridPts,numLayers)
 
  !Local variables:
-double precision:: qa(0:ngf+1,ntf),qaend(ngf/2)
+double precision:: fineQ(0:numFineLatGridPts+1,numFineLongGridPts),qaend(numFineLatGridPts/2)
 double precision:: cx(numNodesTot),cy(numNodesTot),cz(numNodesTot),sq(numNodesTot)
 double precision:: sig,rlatc,p
 integer:: ilm1(numNodesTot),ntc(numNodesTot)
@@ -287,7 +287,7 @@ do iz=1,numLayers
     enddo
 
     do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
-      ka=next(k)
+      ka=nextNode(k)
       cx(k)=z(k)*y(ka)-y(k)*z(ka)
       cy(k)=x(k)*z(ka)-z(k)*x(ka)
       cz(k)=x(k)*y(ka)-y(k)*x(ka)
@@ -296,8 +296,8 @@ do iz=1,numLayers
 
     do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
       sig=sign(one,cz(k))
-      sq(k)=dq*sig
-      ntc(k)=ntc(k)-ntf*((2*ntc(k))/ntf)
+      sq(k)=pvJump*sig
+      ntc(k)=ntc(k)-numFineLongGridPts*((2*ntc(k))/numFineLongGridPts)
       if (sig*dble(ntc(k)) < zero) ntc(k)=-ntc(k)
       if (abs(cz(k)) > zero) then
         cx(k)=cx(k)/cz(k)
@@ -306,40 +306,40 @@ do iz=1,numLayers
     enddo
 
      !Initialise PV jump array:
-    qa=zero
+    fineQ=zero
 
      !Determine crossing indices:
     do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
       if (ntc(k) .ne. 0) then
         jump=sign(1,ntc(k))
-        ioff=ntf+ilm1(k)+(1+jump)/2
+        ioff=numFineLongGridPts+ilm1(k)+(1+jump)/2
         ncr=0
         do while (ncr .ne. ntc(k))
-          i=1+mod(ioff+ncr,ntf)
+          i=1+mod(ioff+ncr,numFineLongGridPts)
           rlatc=dlfi*(hpi+atan(cx(k)*clonf(i)+cy(k)*slonf(i)))
           j=int(rlatc)+1
           p=rlatc-dble(j-1)
-          qa(j,i)=  qa(j,i)+(one-p)*sq(k)
-          qa(j+1,i)=qa(j+1,i)+    p*sq(k)
+          fineQ(j,i)=  fineQ(j,i)+(one-p)*sq(k)
+          fineQ(j+1,i)=fineQ(j+1,i)+    p*sq(k)
           ncr=ncr+jump
         enddo
       endif
     enddo
 
      !Get PV values, at half latitudes, by sweeping through latitudes:
-    do i=1,ntf
-      do j=2,ngf
-        qa(j,i)=qa(j,i)+qa(j-1,i)
+    do i=1,numFineLongGridPts
+      do j=2,numFineLatGridPts
+        fineQ(j,i)=fineQ(j,i)+fineQ(j-1,i)
       enddo
     enddo
-     !Here, qa(j,i) stands for the PV at latitude j-1/2,
-     !from j = 1, ..., ngf.
+     !Here, fineQ(j,i) stands for the PV at latitude j-1/2,
+     !from j = 1, ..., numFineLatGridPts.
 
      !----------------------------------------------------------------------
      !Average PV values on the fine grid to get corresponding 
      !values on the inversion grid (numLatGridPts,numLongGridPts):
-    ngh=ngf
-    nth=ntf
+    ngh=numFineLatGridPts
+    nth=numFineLongGridPts
 
     do while (ngh > numLatGridPts)
        !Pre-store PV adjacent to poles at complementary longitudes (+pi):
@@ -347,21 +347,21 @@ do iz=1,numLayers
       nghp1=ngh+1
       do i=1,nthh
         ic=i+nthh
-        qa(0,i)=qa(1,ic)
-        qa(0,ic)=qa(1,i)
-        qa(nghp1,i)=qa(ngh,ic)
-        qa(nghp1,ic)=qa(ngh,i)
+        fineQ(0,i)=fineQ(1,ic)
+        fineQ(0,ic)=fineQ(1,i)
+        fineQ(nghp1,i)=fineQ(ngh,ic)
+        fineQ(nghp1,ic)=fineQ(ngh,i)
       enddo
 
        !Work from SP to NP to define PV at full latitudes from averages
        !at adjacent half latitudes:
       do i=1,nth
         do j=0,ngh
-          qa(j,i)=f12*(qa(j+1,i)+qa(j,i))
+          fineQ(j,i)=f12*(fineQ(j+1,i)+fineQ(j,i))
         enddo
       enddo
 
-       !Now qa(j,i) is the PV at latitude j*(pi/ngh)-pi/2
+       !Now fineQ(j,i) is the PV at latitude j*(pi/ngh)-pi/2
 
        !Next 1-2-1 average these values to define PV at half latitudes
        !on a grid twice as coarse:
@@ -369,34 +369,34 @@ do iz=1,numLayers
       do i=1,nth
         do j=1,nghh
           je=2*j
-          qa(j,i)=f12*qa(je-1,i)+f14*(qa(je-2,i)+qa(je,i))
+          fineQ(j,i)=f12*fineQ(je-1,i)+f14*(fineQ(je-2,i)+fineQ(je,i))
         enddo
       enddo
 
        !Now perform analogous longitudinal 1-2-1 average:
       do j=1,nghh
-        qaend(j)=f12*(qa(j,nth)+qa(j,1))
+        qaend(j)=f12*(fineQ(j,nth)+fineQ(j,1))
       enddo
       do i=1,nth-1
         ip1=i+1
         do j=1,nghh
-          qa(j,i)=f12*(qa(j,i)+qa(j,ip1))
+          fineQ(j,i)=f12*(fineQ(j,i)+fineQ(j,ip1))
         enddo
       enddo
       do j=1,nghh
-        qa(j,nth)=qaend(j)
+        fineQ(j,nth)=qaend(j)
       enddo
-       !Now qa(j,i) gives the PV at the half-longitudes i + 1/2.
+       !Now fineQ(j,i) gives the PV at the half-longitudes i + 1/2.
 
        !Average these on the twice coarser grid:
       do j=1,nghh
-        qa(j,1)=f12*(qa(j,nth)+qa(j,1))
+        fineQ(j,1)=f12*(fineQ(j,nth)+fineQ(j,1))
       enddo
       do i=2,nthh
         io=2*i-1
         ie=io-1
         do j=1,nghh
-          qa(j,i)=f12*(qa(j,ie)+qa(j,io))
+          fineQ(j,i)=f12*(fineQ(j,ie)+fineQ(j,io))
         enddo
       enddo
 
@@ -408,7 +408,7 @@ do iz=1,numLayers
      !Finalise and take away f to define PV anomaly:
     do i=1,numLongGridPts
       do j=1,numLatGridPts
-        qc(j,i,iz)=qa(j,i)-fcor(j)
+        qc(j,i,iz)=fineQ(j,i)-fcor(j)
       enddo
     enddo
 
@@ -430,7 +430,7 @@ subroutine surgery
 ! using local boxes to minimise search costs.  All surgery is now
 ! done in a single way.
 
-! Here we use rectangular, equal area z-longitude boxes, except at
+! Here we use rectanumUltraFineLatGridPtslar, equal area z-longitude boxes, except at
 ! each pole where we use a circular patch of radius bwz, where bwz 
 ! is the z spacing of the grid lines.  This special treatment of
 ! the poles was introduced 07/07/2012 by dgd @ Wildwood Crest, NJ.
@@ -443,26 +443,26 @@ implicit none
 integer,parameter:: ngbs=numLongGridPts*numLatGridPts+1
 ! nlevm: max number of distinct vorticity levels
 ! ngbs:  (+1) max number of boxes used in surgery below
-integer,parameter:: nsegm=npm
+integer,parameter:: nsegm=maxNodes
 ! nsegm: maximum number of segments belonging to contours of a 
 !        given q level crossing through all the boxes.
-!        The factor multiplying npm should be proportional to 
+!        The factor multiplying maxNodes should be proportional to 
 !        C*((dbar+amu*ell/2)/bw)^2, where C is equal to the 
 !        ratio of the maximum number of nodes of a given q
-!        level to npm, dbar is the average segment length,
+!        level to maxNodes, dbar is the average segment length,
 !        and bw is the box width.
 
 double precision:: dx(numNodesTot),dy(numNodesTot),dz(numNodesTot)
-double precision:: xd(nprm),yd(nprm),zd(nprm)
+double precision:: xd(maxNodesOnCont),yd(maxNodesOnCont),zd(maxNodesOnCont)
 double precision:: lonc(numNodesTot),dlonc(numNodesTot),dsq(numNodesTot)
-double precision:: xa(npm),ya(npm),za(npm)
+double precision:: xTemp(maxNodes),yTemp(maxNodes),zTemp(maxNodes)
 double precision:: xx,numNodesOnQLvl,approxNumLongBoxes,approxNumZBoxes,bw,longBoxWidth,recipLongBoxWidth,fac,zbm,bwz,bwzi
 double precision:: c0,adl,adz,delx,dely,delz,aa,cc
 double precision:: dxa,dya,dza
 integer:: popQsFirstContIdx(nlevm),popQsLastContIdx(nlevm),popQsFirstNodeIdx(nlevm),popQsLastNodeIdx(nlevm),orderedPopQsIdxs(nlevm)
 integer:: nspb(0:ngbs),kb1(0:ngbs),kb2(0:ngbs)
 integer:: loc(nsegm),list(nsegm),node(nsegm)
-integer:: i1a(nm),i2a(nm),nexta(npm)
+integer:: tempFirstNodeIdxList(maxConts),tempLastNodeIdxList(maxConts),tempNextNode(maxNodes)
 integer:: i,ia,iz,firstContIdx,lastContIdx,oldQIdx,numPopulatedQLvls,currContIdx,newQIdx,qIdx,firstNodeIdx,lastNodeIdx
 integer:: numLongBoxes,numZBoxes,nblp1,numBoxesTot,numSegs,ib
 integer:: mbl,mbl1,mbl2,mbz1,mbz2,mbz,mmbz,mb,k,ks,isb,is
@@ -474,13 +474,13 @@ logical:: avail(numNodesTot)
  !Get work arrays for efficient surgery:
 do i=1,numNodesTot
   xx=atan2(y(i),x(i))
-  lonc(i)=xx-twoPi*dble(int(xx*hlxi))
+  lonc(i)=xx-twoPi*dble(int(xx*recipHalfXRange))
 enddo
 
 do i=1,numNodesTot
-  ia=next(i)
+  ia=nextNode(i)
   xx=lonc(ia)-lonc(i)
-  dlonc(i)=xx-twoPi*dble(int(xx*hlxi))
+  dlonc(i)=xx-twoPi*dble(int(xx*recipHalfXRange))
    !dlonc: the change in longitude from node i to node ia
   dx(i)=x(ia)-x(i)
   dy(i)=y(ia)-y(i)
@@ -654,7 +654,7 @@ do iz=1,numLayers
       bwzi=one/bwz !precompute the reciprocal to minimise division (compiler likely does this automatically)
       !----------
 
-       !Box all segments [i,next(i)] to reduce search costs in surgery:
+       !Box all segments [i,nextNode(i)] to reduce search costs in surgery:
       do mb=0,numBoxesTot
         nspb(mb)=0
       enddo
@@ -663,8 +663,8 @@ do iz=1,numLayers
       c0=pi+longBoxWidth*dble(numLongBoxes+1)
       !above, pi is the domain half-width (in longitude).
       do ib=firstNodeIdx,lastNodeIdx
-        i=next(ib)
-         !find range of boxes spanned by segment (i,next(i)):
+        i=nextNode(ib)
+         !find range of boxes spanned by segment (i,nextNode(i)):
         adl=c0+lonc(i)
         if (dlonc(i) > zero) then
           mbl1=int(recipLongBoxWidth*adl)-numLongBoxes
@@ -732,9 +732,9 @@ do iz=1,numLayers
         kb2(mb)=ks
       enddo
 
-       !With the above, segments [node(kb1(mb)),next(node(kb1(mb))],
-       ![node(kb1(mb)+1),next(node(kb1(mb)+1)], ..., 
-       ![node(kb2(mb)),next(node(kb2(mb))] cross through box mb.
+       !With the above, segments [node(kb1(mb)),nextNode(node(kb1(mb))],
+       ![node(kb1(mb)+1),nextNode(node(kb1(mb)+1)], ..., 
+       ![node(kb2(mb)),nextNode(node(kb2(mb))] cross through box mb.
 
        !Note: roughly (3+15*numSegs/numBoxesTot)*numBoxesTot operations are required
        !      up to this point (in the loop over q levels) to do
@@ -743,7 +743,7 @@ do iz=1,numLayers
        !Now search for surgery with segments crossing through the box 
        !containing i:
       do ib=firstNodeIdx,lastNodeIdx
-        i=next(ib)
+        i=nextNode(ib)
 
         mbz=int(bwzi*(zbm+z(i))+one)
         if (mbz == 0) then
@@ -760,12 +760,12 @@ do iz=1,numLayers
 
         do k=kb1(mb),kb2(mb)
           isb=node(k)
-          is=next(isb)
-           !Segment [is,next(is)] lies in box mb.  
+          is=nextNode(isb)
+           !Segment [is,nextNode(is)] lies in box mb.  
            !Exclude the segments having node i at either endpoint:
           if ((is-ib)*(is-i) == 0) cycle
            !We will see if the node i gets within a distance dm 
-           !to the line segment between is and next(is):
+           !to the line segment between is and nextNode(is):
           delx=x(is)-x(i)
           dely=y(is)-y(i)
           delz=z(is)-z(i)
@@ -779,7 +779,7 @@ do iz=1,numLayers
 
           if (aa*(aa+dsq(is))+d4small < zero) then
              !Passing this condition, a perpendicular can be dropped 
-             !onto the line segment from is to next(is).  
+             !onto the line segment from is to nextNode(is).  
              ![Tests show that this is satisfied only 6.4% of the time.]
              !Check distance to line segment:
             cc=(delx*dy(is)-dely*dx(is))**2+ &
@@ -790,16 +790,16 @@ do iz=1,numLayers
               !    positive, yet less than dm, to permit surgery:
             if (cc*(cc-dm2*dsq(is)) < zero) then
                !Surgery is now possible between node i and the segment 
-               ![is,next(is)].
+               ![is,nextNode(is)].
                ![Tests show that this is satisfied only 0.45% of the time.]
                !Move node i to a point midway between i and either is or 
-               !next(is), whichever is closer:
+               !nextNode(is), whichever is closer:
               if (dsq(is)+two*aa < zero) then
                 dxa=f12*(delx+dx(is))
                 dya=f12*(dely+dy(is))
                 dza=f12*(delz+dz(is))
                 isb=is
-                is=next(is)
+                is=nextNode(is)
               else
                 dxa=f12*delx
                 dya=f12*dely
@@ -814,7 +814,7 @@ do iz=1,numLayers
               dz(i)=dz(i)-dza
               dsq(i)=dx(i)**2+dy(i)**2+dz(i)**2
                !isb becomes the node before i:
-              next(isb)=i
+              nextNode(isb)=i
               dx(isb)=dx(isb)-dxa
               dy(isb)=dy(isb)-dya
               dz(isb)=dz(isb)-dza
@@ -829,13 +829,13 @@ do iz=1,numLayers
               dz(is)=dz(is)+dza
               dsq(is)=dx(is)**2+dy(is)**2+dz(is)**2
                !ib becomes the node before is:
-              next(ib)=is
+              nextNode(ib)=is
               dx(ib)=dx(ib)+dxa
               dy(ib)=dy(ib)+dya
               dz(ib)=dz(ib)+dza
               dsq(ib)=dx(ib)**2+dy(ib)**2+dz(ib)**2
                 !Now update i and look for further possible surgery:
-              i=next(ib)
+              i=nextNode(ib)
               if (i == ib) exit
                !i = ib when a contour consists of a single node
             endif
@@ -844,7 +844,7 @@ do iz=1,numLayers
       enddo 
 
        !---------------------------------------------------------------
-       !It remains to rebuild the contours using the next() information
+       !It remains to rebuild the contours using the nextNode() information
        !and to eliminate small contours (having numNodesOnContourList < 5):
       do i=firstNodeIdx,lastNodeIdx
         avail(i)=.true.
@@ -865,8 +865,8 @@ do iz=1,numLayers
           zd(1)=fac*z(i)
 
           avail(i)=.false.
-          is=next(i)
-           !Generate the contour using next() and finish when the
+          is=nextNode(i)
+           !Generate the contour using nextNode() and finish when the
            !original node (i) is reached:
           do while (is .ne. i) 
             npd=npd+1
@@ -875,23 +875,23 @@ do iz=1,numLayers
             yd(npd)=fac*y(is)
             zd(npd)=fac*z(is)
             avail(is)=.false.
-            is=next(is)
+            is=nextNode(is)
           enddo
 
            !Re-distribute nodes on this contour:
           numNodesOnContourList(numContoursTot)=npd
           if (npd > 3) &
-            call renode(xd,yd,zd,npd,xa(numNodesTot+1),ya(numNodesTot+1),za(numNodesTot+1),numNodesOnContourList(numContoursTot))
+            call renode(xd,yd,zd,npd,xTemp(numNodesTot+1),yTemp(numNodesTot+1),zTemp(numNodesTot+1),numNodesOnContourList(numContoursTot))
           if (numNodesOnContourList(numContoursTot) > 3) then
-            i1a(numContoursTot)=numNodesTot+1
+            tempFirstNodeIdxList(numContoursTot)=numNodesTot+1
             numNodesTot=numNodesTot+numNodesOnContourList(numContoursTot)
-            i2a(numContoursTot)=numNodesTot
+            tempLastNodeIdxList(numContoursTot)=numNodesTot
             contsQIdx(numContoursTot)=qIdx
             contourToLayerIdx(numContoursTot)=iz
-            do is=i1a(numContoursTot),numNodesTot-1
-              nexta(is)=is+1
+            do is=tempFirstNodeIdxList(numContoursTot),numNodesTot-1
+              tempNextNode(is)=is+1
             enddo
-            nexta(numNodesTot)=i1a(numContoursTot)
+            tempNextNode(numNodesTot)=tempFirstNodeIdxList(numContoursTot)
           else
              !Delete contour if deemed too small (see renode):
             numContoursTot=numContoursTot-1
@@ -915,16 +915,16 @@ enddo
 
  !Copy nodes back to those in the argument of the subroutine:
 do i=1,numNodesTot
-  x(i)=xa(i)
-  y(i)=ya(i)
-  z(i)=za(i)
-  next(i)=nexta(i)
+  x(i)=xTemp(i)
+  y(i)=yTemp(i)
+  z(i)=zTemp(i)
+  nextNode(i)=tempNextNode(i)
 enddo
- !next(i) is not altered until surgery.
+ !nextNode(i) is not altered until surgery.
 
 do j=1,numContoursTot
-  firstNodeIdxList(j)=i1a(j)
-  lastNodeIdxList(j)=i2a(j)
+  firstNodeIdxList(j)=tempFirstNodeIdxList(j)
+  lastNodeIdxList(j)=tempLastNodeIdxList(j)
 enddo
 
 return
@@ -943,7 +943,7 @@ subroutine renode(xd,yd,zd,npd,xr,yr,zr,npr)
 implicit none
 
  !Passed variables:
-double precision:: xd(nprm),yd(nprm),zd(nprm),xr(nprm),yr(nprm),zr(nprm)
+double precision:: xd(maxNodesOnCont),yd(maxNodesOnCont),zd(maxNodesOnCont),xr(maxNodesOnCont),yr(maxNodesOnCont),zr(maxNodesOnCont)
 integer:: npd,npr
 
  !Local variables:

@@ -24,7 +24,7 @@ double precision:: qAnom1(numLatGridPts,numLongGridPts),qAnom2(numLatGridPts,num
 double precision:: d1(numLatGridPts,numLongGridPts),d2(numLatGridPts,numLongGridPts)
 double precision:: g1(numLatGridPts,numLongGridPts),g2(numLatGridPts,numLongGridPts)
 double precision:: h1(numLatGridPts,numLongGridPts),h2(numLatGridPts,numLongGridPts)
-double precision:: z1(numLatGridPts,numLongGridPts),z2(numLatGridPts,numLongGridPts)
+double precision:: zeta1(numLatGridPts,numLongGridPts),zeta2(numLatGridPts,numLongGridPts)
 
  !Physical velocity field:
 double precision:: u1(numLatGridPts,numLongGridPts),u2(numLatGridPts,numLongGridPts)
@@ -54,7 +54,7 @@ if (topoFlag) then
   read(11,rec=1) t,botTopo
   close(11)
   !Store its contribution to the gamma and delta source terms:
-  gammaSpecTopoSrc=csq1*botTopo
+  gammaSpecTopoSrc=gravWaveSpeedSqrd1*botTopo
   call forfft(numLatGridPts,numLongGridPts,gammaSpecTopoSrc,trig,factors)
   call laplace(gammaSpecTopoSrc,deltaSpecTopoSrc)
   call revfft(numLatGridPts,numLongGridPts,deltaSpecTopoSrc,trig,factors)
@@ -114,8 +114,8 @@ if (iopt .eq. 0) then
    !Save initial relative vorticity:
   open(11,file='zz_init.r8',form='unformatted', &
         access='direct',status='replace',recl=2*nbytes)
-  write(11,rec=1) zero,z1
-  write(11,rec=2) zero,z2
+  write(11,rec=1) zero,zeta1
+  write(11,rec=2) zero,zeta2
   close(11)
 
   write(*,*)
@@ -202,10 +202,10 @@ else
     write(34,rec=loop) tr4,real(g1)
     write(44,rec=loop) tr4,real(g2)
 
-    write(35,rec=loop) tr4,real(z1)
-    write(45,rec=loop) tr4,real(z2)
+    write(35,rec=loop) tr4,real(zeta1)
+    write(45,rec=loop) tr4,real(zeta2)
 
-     !Write balanced energy components and angular momentum:
+     !Write balanced energy components and anumUltraFineLatGridPtslar momenumUltraFineLongGridPtsm:
     write(51,'(f13.6,4(1x,f16.9))') t,ekin,epot,etot,angm
   enddo
 
@@ -225,7 +225,7 @@ else
 
   write(*,*)
   write(*,*) ' The balanced fields are available in evolution/bxx.r4'
-  write(*,*) ' where xx = qAnom1, qAnom2, d1, d2, h1, h2, g1, g2, z1 & z2.'
+  write(*,*) ' where xx = qAnom1, qAnom2, d1, d2, h1, h2, g1, g2, zeta1 & zeta2.'
   write(*,*)
   write(*,*) ' Also, becomp.asc contains the energy components.'
   write(*,*)
@@ -299,18 +299,18 @@ v2=zero
 
  !Start with zeta = q - f in both layers since h = 0 initially:
 do i=1,nt
-  z1(:,i)=q1(:,i)-cof
-  z2(:,i)=q2(:,i)-cof
+  zeta1(:,i)=q1(:,i)-cof
+  zeta2(:,i)=q2(:,i)-cof
 enddo
 
  !Remove global average:
-z1=z1-average(z1)
-z2=z2-average(z2)
+zeta1=zeta1-average(zeta1)
+zeta2=zeta2-average(zeta2)
 
  !Convert to semi-spectral space for use in the loop below
-call forfft(ng,nt,z1,trig,factors)
-call forfft(ng,nt,z2,trig,factors)
- !Note, z1 & z2 will be redefined during the iteration.
+call forfft(ng,nt,zeta1,trig,factors)
+call forfft(ng,nt,zeta2,trig,factors)
+ !Note, zeta1 & zeta2 will be redefined during the iteration.
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Iteratively solve for hj, uj & vj (initial guess for dj = gj = 0):
@@ -347,26 +347,26 @@ do while (enorm .gt. tole)
    !Compute S_1 & S_2 from the definitions of gamma_1 & gamma_2
    !and store in h1 & h2 temporarily (note, here gs1 = gs2 = 0):
   do m=1,nt
-    h1(:,m)=bet*u1(:,m)-cof*(z1(:,m)-cof*h1(:,m))
-    h2(:,m)=bet*u2(:,m)-cof*(z2(:,m)-cof*h2(:,m))
+    h1(:,m)=bet*u1(:,m)-cof*(zeta1(:,m)-cof*h1(:,m))
+    h2(:,m)=bet*u2(:,m)-cof*(zeta2(:,m)-cof*h2(:,m))
   enddo
 
    !Mode 1:
-  wka=h1*vm11+h2*vm12
+  wka=h1*vertMode1ProjCoeff1+h2*vertMode1ProjCoeff2
   call helm1(wka,hm1,wkb)
    !Solves f^2*h_1 - \tilde{c}_1^2*Lap(h_1) = wka, where h_1 is h for mode 1
    !The solution is stored in hm1.
   
    !Mode 2:
-  wka=h1*vm21+h2*vm22
+  wka=h1*vertMode2ProjCoeff1+h2*vertMode2ProjCoeff2
   call helm2(wka,hm2,wkb)
    !Solves f^2*h_2 - \tilde{c}_2^2*Lap(h_2) = wka, where h_2 is h for mode 2
    !The solution is stored in hm2.
 
    !Return h1 & h2 to layers as semi-spectral arrays, then physical ones:
-  h1=hm1*vt11+hm2*vt12
+  h1=hm1*vertMode1InvProjCoeff1+hm2*vertMode1InvProjCoeff2
   call revfft(numLatGridPts,numLongGridPts,h1,trig,factors) 
-  h2=hm1*vt21+hm2*vt22
+  h2=hm1*vertMode2InvProjCoeff1+hm2*vertMode2InvProjCoeff2
   call revfft(numLatGridPts,numLongGridPts,h2,trig,factors) 
 
    !---------------------------------------------------------------
@@ -381,8 +381,8 @@ do while (enorm .gt. tole)
 
    !Compute relative vorticity (now guaranteed to have zero average):
   do i=1,numLongGridPts
-    z1(:,i)=qAnom1(:,i)*wkc(:,i)-cof
-    z2(:,i)=qAnom2(:,i)*wkd(:,i)-cof
+    zeta1(:,i)=qAnom1(:,i)*wkc(:,i)-cof
+    zeta2(:,i)=qAnom2(:,i)*wkd(:,i)-cof
   enddo
 
    !Compute non-divergent velocity field (as here ds1 = ds2 = 0):
@@ -390,10 +390,10 @@ do while (enorm .gt. tole)
    !==>  Layer 1  <==!
 
    !Convert the relative vorticity to semi-spectral space and de-alias:
-  call dealias(z1)
+  call dealias(zeta1)
 
-   !Invert Laplace's operator on relative vorticity (z1):
-  call laplinv(z1,wka,wkb)
+   !Invert Laplace's operator on relative vorticity (zeta1):
+  call laplinv(zeta1,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
@@ -412,10 +412,10 @@ do while (enorm .gt. tole)
    !==>  Layer 2  <==!
 
    !Convert the relative vorticity to semi-spectral space and de-alias:
-  call dealias(z2)
+  call dealias(zeta2)
 
-   !Invert Laplace's operator on relative vorticity (z2):
-  call laplinv(z2,wka,wkb)
+   !Invert Laplace's operator on relative vorticity (zeta2):
+  call laplinv(zeta2,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
@@ -432,9 +432,9 @@ do while (enorm .gt. tole)
   call revfft(numLatGridPts,numLongGridPts,v2,trig,factors)
 
    !Compute relative error (measured by the energy norm):
-  wka=        (u1-u1o)**2+(v1-v1o)**2+csq1*(h1-h1o)**2 &
-       +mrat*((u2-u2o)**2+(v2-v2o)**2+csq2*(h2-h2o)**2)
-  wkb=u1**2+v1**2+csq1*h1**2+mrat*(u2**2+v2**2+csq2*h2**2)
+  wka=        (u1-u1o)**2+(v1-v1o)**2+gravWaveSpeedSqrd1*(h1-h1o)**2 &
+       +layerMassRatio*((u2-u2o)**2+(v2-v2o)**2+gravWaveSpeedSqrd2*(h2-h2o)**2)
+  wkb=u1**2+v1**2+gravWaveSpeedSqrd1*h1**2+layerMassRatio*(u2**2+v2**2+gravWaveSpeedSqrd2*h2**2)
   enorm=sqrt(average(wka)/(average(wkb)+small))
    !Small = 1.d-12 is added to avoid dividing by zero for a rest state
 
@@ -469,30 +469,30 @@ do while (enorm .gt. tole)
   v2o=v2
 
    !Return vorticity to physical space for use in next call:
-  call revfft(ng,nt,z1,trig,factors)
-  call revfft(ng,nt,z2,trig,factors)
+  call revfft(ng,nt,zeta1,trig,factors)
+  call revfft(ng,nt,zeta2,trig,factors)
 
    !Compute nonlinear source terms for delta and gamma:
   call source(sds1,sds2,sgs1,sgs2)
 
    !Solve for delta in mode space after projection:
    !Mode 1:
-  wka=sgs1*vm11+sgs2*vm12
+  wka=sgs1*vertMode1ProjCoeff1+sgs2*vertMode1ProjCoeff2
   call helm1(wka,wkc,wkb) !wkb is not used
    !Solves f^2*d_1 - \tilde{c}_1^2*Lap(d_1) = sgs1,
    !where d_1 is delta for mode 1; the solution is stored in wkc.
-   !ctsq1 = \tilde{c}_1^2 in parameters.f90
+   !gravWaveSpeedSqrdMode1 = \tilde{c}_1^2 in parameters.f90
 
    !Mode 2:
-  wka=sgs1*vm21+sgs2*vm22
+  wka=sgs1*vertMode2ProjCoeff1+sgs2*vertMode2ProjCoeff2
   call helm2(wka,wkd,wkb) !wkb is not used
    !Solves f^2*d_2 - \tilde{c}_2^2*Lap(d_2) = sgs2,
    !where d_2 is delta for mode 2; the solution is stored in wkd.
-   !ctsq2 = \tilde{c}_2^2 in parameters.f90
+   !gravWaveSpeedSqrdMode2 = \tilde{c}_2^2 in parameters.f90
 
    !Return modes wkc & wkd to layers as the semi-spectral arrays deltaSpec1 & deltaSpec2:
-  deltaSpec1=wkc*vt11+wkd*vt12
-  deltaSpec2=wkc*vt21+wkd*vt22
+  deltaSpec1=wkc*vertMode1InvProjCoeff1+wkd*vertMode1InvProjCoeff2
+  deltaSpec2=wkc*vertMode2InvProjCoeff1+wkd*vertMode2InvProjCoeff2
 
    !gamma is just the negative of the divergence source term:
   gammaSpec1=-sds1
@@ -527,8 +527,8 @@ do while (enorm .gt. tole)
 
    !Compute relative vorticity (now guaranteed to have zero average):
   do i=1,numLongGridPts
-    z1(:,i)=qAnom1(:,i)*(one+h1(:,i))-cof
-    z2(:,i)=qAnom2(:,i)*(one+h2(:,i))-cof
+    zeta1(:,i)=qAnom1(:,i)*(one+h1(:,i))-cof
+    zeta2(:,i)=qAnom2(:,i)*(one+h2(:,i))-cof
   enddo
 
    !-------------------------------------------------------------
@@ -539,10 +539,10 @@ do while (enorm .gt. tole)
    !Layer 1:
   
    !Convert the relative vorticity to semi-spectral space and de-alias:
-  call dealias(z1)
+  call dealias(zeta1)
 
    !Invert Laplace's operator on relative vorticity:
-  call laplinv(z1,wka,wkb)
+  call laplinv(zeta1,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
@@ -554,7 +554,7 @@ do while (enorm .gt. tole)
   do m=1,numLongGridPts
     u1(:,m)=ud1(:,m)-wkb(:,m)
     v1(:,m)=vd1(:,m)+secantLat*wkc(:,m)
-    h1(:,m)=gammaSpec1(:,m)+beta*u1(:,m)-cof*(z1(:,m)-cof*h1(:,m))
+    h1(:,m)=gammaSpec1(:,m)+beta*u1(:,m)-cof*(zeta1(:,m)-cof*h1(:,m))
   enddo
    !All the terms in this loop are semi-spectral. Note, we will solve
    !f^2*h_1 - Lap(c_1^2*h_1+(rho_2/rho_1)*c_2^2*h_2) = h1, which follows
@@ -564,10 +564,10 @@ do while (enorm .gt. tole)
    !Layer 2:
   
    !Convert the relative vorticity to semi-spectral space and de-alias:
-  call dealias(z2)
+  call dealias(zeta2)
   
    !Invert Laplace's operator on relative vorticity:
-  call laplinv(z2,wka,wkb)
+  call laplinv(zeta2,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
@@ -579,7 +579,7 @@ do while (enorm .gt. tole)
   do m=1,numLongGridPts
     u2(:,m)=ud2(:,m)-wkb(:,m)
     v2(:,m)=vd2(:,m)+secantLat*wkc(:,m)
-    h2(:,m)=gammaSpec2(:,m)+beta*u2(:,m)-cof*(z2(:,m)-cof*h2(:,m))
+    h2(:,m)=gammaSpec2(:,m)+beta*u2(:,m)-cof*(zeta2(:,m)-cof*h2(:,m))
   enddo
    !All the terms in this loop are semi-spectral. Note, we will solve
    !f^2*h_2 - Lap(c_1^2*h_1+c_2^2*h_2) = h2, which follows from
@@ -589,21 +589,21 @@ do while (enorm .gt. tole)
    !Solve for h1 & h2 in mode space, where the equations are decoupled.
 
    !Mode 1:
-  wka=h1*vm11+h2*vm12
+  wka=h1*vertMode1ProjCoeff1+h2*vertMode1ProjCoeff2
   call helm1(wka,hm1,wkb)
    !Solves f^2*h_1 - \tilde{c}_1^2*Lap(h_1) = wka, where h_1 is h for mode 1
    !The solution is stored in hm1.
   
    !Mode 2:
-  wka=h1*vm21+h2*vm22
+  wka=h1*vertMode2ProjCoeff1+h2*vertMode2ProjCoeff2
   call helm2(wka,hm2,wkb)
    !Solves f^2*h_2 - \tilde{c}_2^2*Lap(h_2) = wka, where h_2 is h for mode 2
    !The solution is stored in hm2.
 
    !Return h1 & h2 to layers as semi-spectral arrays, then physical ones:
-  h1=hm1*vt11+hm2*vt12
+  h1=hm1*vertMode1InvProjCoeff1+hm2*vertMode1InvProjCoeff2
   call revfft(numLatGridPts,numLongGridPts,h1,trig,factors) 
-  h2=hm1*vt21+hm2*vt22
+  h2=hm1*vertMode2InvProjCoeff1+hm2*vertMode2InvProjCoeff2
   call revfft(numLatGridPts,numLongGridPts,h2,trig,factors) 
 
    !Return semi-spectral velocity field to physical space:
@@ -614,9 +614,9 @@ do while (enorm .gt. tole)
   call revfft(numLatGridPts,numLongGridPts,v2,trig,factors)
 
    !Compute relative error (measured by the energy norm):
-  wka=        (u1-u1o)**2+(v1-v1o)**2+csq1*(h1-h1o)**2 &
-       +mrat*((u2-u2o)**2+(v2-v2o)**2+csq2*(h2-h2o)**2)
-  wkb=u1**2+v1**2+csq1*h1**2+mrat*(u2**2+v2**2+csq2*h2**2)
+  wka=        (u1-u1o)**2+(v1-v1o)**2+gravWaveSpeedSqrd1*(h1-h1o)**2 &
+       +layerMassRatio*((u2-u2o)**2+(v2-v2o)**2+gravWaveSpeedSqrd2*(h2-h2o)**2)
+  wkb=u1**2+v1**2+gravWaveSpeedSqrd1*h1**2+layerMassRatio*(u2**2+v2**2+gravWaveSpeedSqrd2*h2**2)
   enorm=sqrt(average(wka)/(average(wkb)+small))
    !Small = 1.d-12 is added to avoid dividing by zero for a rest state
   
@@ -635,8 +635,8 @@ enddo
  !Passing this, we have converged.
 
  !Return zeta, delta and gamma to physical space:
-call revfft(ng,nt,z1,trig,factors)
-call revfft(ng,nt,z2,trig,factors)
+call revfft(ng,nt,zeta1,trig,factors)
+call revfft(ng,nt,zeta2,trig,factors)
 
 d1=deltaSpec1
 call revfft(numLatGridPts,numLongGridPts,d1,trig,factors)
@@ -662,25 +662,25 @@ ekin=twoPi*average(wkc)
  !Potential energy:
 if (topoFlag) then
    wkc=hAvgLayer1*botTopo+wka !Physical height of the top of layer 1
-   wkc=wka*(two*wkc-wka)+densityRatio*wkb*(two*wkc+wkb)-dape
+   wkc=wka*(two*wkc-wka)+densityRatio*wkb*(two*wkc+wkb)-availablePEOffset
 else
-   wkc=wka**2+densityRatio*wkb*(two*wka+wkb)-dape
+   wkc=wka**2+densityRatio*wkb*(two*wka+wkb)-availablePEOffset
 endif
 epot=twoPi*gravity*average(wkc)
  !wkc: potential energy density
- !dape = hbar_1**2+(rho_2/rho_1)*hbar_2*(2*hbar_1+hbar_2): ensures that 
+ !availablePEOffset = hbar_1**2+(rho_2/rho_1)*hbar_2*(2*hbar_1+hbar_2): ensures that 
  !       a state of rest has zero potential energy (see constants.f90)
  !*** wka & wkb are now free to re-use ***
 
  !Total energy (sum of the above):
 etot=ekin+epot
 
- !Compute angular momentum:
+ !Compute anumUltraFineLatGridPtslar momenumUltraFineLongGridPtsm:
 do i=1,numLongGridPts
   wka(:,i)=cosLat*((one+h1(:,i))*u1(:,i)+omega*cosLat*h1(:,i))
   wkb(:,i)=cosLat*((one+h2(:,i))*u2(:,i)+omega*cosLat*h2(:,i))
 enddo
- !wka & wkb: angular momentum densities in layers 1 and 2
+ !wka & wkb: anumUltraFineLatGridPtslar momenumUltraFineLongGridPtsm densities in layers 1 and 2
  !Omega = planetary rotation rate (= 2*pi, see constants.f90)
 wkc=wka+densityRatio*wkb
 angm=fourpi*average(wkc)
@@ -764,7 +764,7 @@ call latder(d1,wkc)                 ! wkc = d(delta)/d(lat)
 
  !Compute the nonlinear part of the velocity divergence tendency:
 usq1=u1**2+v1**2 ! *** Do not re-use usq1 ***
-sds1=two*(wka*(z1-wka)-wkb*(wkb+d1))-usq1-d1**2-om1*wkg-v1*wkc
+sds1=two*(wka*(zeta1-wka)-wkb*(wkb+d1))-usq1-d1**2-om1*wkg-v1*wkc
  !om1 = u_1/r on rhs above; *** wka & wkb now safe to re-use below ***
 
  !Add effect of fixed topography (if present) --- layer 1 only:
@@ -813,7 +813,7 @@ call latder(d2,wkc)                 ! wkc = d(delta)/d(lat)
 
  !Compute the nonlinear part of the velocity divergence tendency:
 usq2=u2**2+v2**2 ! *** Do not re-use usq2 ***
-sds2=two*(wka*(z2-wka)-wkb*(wkb+d2))-usq2-d2**2-om2*wkg-v2*wkc
+sds2=two*(wka*(zeta2-wka)-wkb*(wkb+d2))-usq2-d2**2-om2*wkg-v2*wkc
  !om2 = u_2/r on rhs above; *** wka & wkb now safe to re-use below ***
 
  !Convert to semi-spectral space and de-alias:
@@ -841,7 +841,7 @@ if (thermal) wke=wke+thermDampRate1*h1
  !Compute Laplacian of wke = div(h_1*(u_1,v_1)) after de-aliasing:
 call dealias(wke)
 call laplace(wke,wkg)
-wkg=csq1*wkg
+wkg=gravWaveSpeedSqrd1*wkg
  !wkg = c_1^2*Lap(div(h_1*(u_1,v_1))) in semi-spectral space
 
 !::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -860,7 +860,7 @@ if (thermal) wke=wke+thermDampRate2*h2
  !Compute Laplacian of wke after de-aliasing:
 call dealias(wke)
 call laplace(wke,wkh)
-wkh=csq2*wkh
+wkh=gravWaveSpeedSqrd2*wkh
  !wkh = c_2^2*Lap(div(h_2*(u_2,v_2))) in semi-spectral space
 
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -868,7 +868,7 @@ wkh=csq2*wkh
 
  !Define wkf = f*zeta_1 & wkd = 2*f*beta*v_1:
 do i=1,numLongGridPts
-  wkf(:,i)=cof*z1(:,i)            !cof = f
+  wkf(:,i)=cof*zeta1(:,i)            !cof = f
   wkd(:,i)=dfb*v1(:,i)            !dfb = 2*f*beta
 enddo
 
@@ -885,7 +885,7 @@ sgs1=d1*wkf+om1*wke+v1*wkc+wkd
 call dealias(sgs1)
 
  !Define B = c_1^2*h_1 + (rho_2/rho_1)*c_2^2*h_2 + (u_1^2 + v_1^2)/2 -> wkb:
-wkb=csq1*h1+densityRatio*csq2*h2+f12*usq1
+wkb=gravWaveSpeedSqrd1*h1+densityRatio*gravWaveSpeedSqrd2*h2+f12*usq1
  !De-alias and convert to semi-spectral space:
 call dealias(wkb)
  !Add effect of fixed topography (if present) --- layer 1 only:
@@ -903,7 +903,7 @@ sgs1=wkg+densityRatio*wkh+fpole*wkf-sgs1
 
  !Define wkf = f*zeta_2 & wkd = 2*f*beta*v_2:
 do i=1,numLongGridPts
-  wkf(:,i)=cof*z2(:,i)            !cof = f
+  wkf(:,i)=cof*zeta2(:,i)            !cof = f
   wkd(:,i)=dfb*v2(:,i)            !dfb = 2*f*beta
 enddo
 
@@ -920,7 +920,7 @@ sgs2=d2*wkf+om2*wke+v2*wkc+wkd
 call dealias(sgs2)
 
  !Define B = c_1^2*h_1 + c_2^2*h_2 + (u_2^2 + v_2^2)/2 -> wkb:
-wkb=csq1*h1+csq2*h2+f12*usq2
+wkb=gravWaveSpeedSqrd1*h1+gravWaveSpeedSqrd2*h2+f12*usq2
  !De-alias and convert to semi-spectral space:
 call dealias(wkb)
  !Calculate dB/d(lon) -> wkf (keep this semi-spectral):
@@ -934,19 +934,19 @@ sgs2=wkg+wkh+fpole*wkf-sgs2
 !-----------------------------------------------------
  !Remove global mean values of sds & sgs:
 rhs=sds1(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sds1(:,1)=sds1(:,1)-avgval
 
 rhs=sds2(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sds2(:,1)=sds2(:,1)-avgval
 
 rhs=sgs1(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sgs1(:,1)=sgs1(:,1)-avgval
 
 rhs=sgs2(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sgs2(:,1)=sgs2(:,1)-avgval
 
 return

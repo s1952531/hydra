@@ -21,7 +21,7 @@ integer:: i,j
 !------------------------------------------------------------
  !Define planetary vorticity (qAnom1):
 do j=1,numLatGridPts
-  qAnom1(j)=fpole*sin((dble(j)-f12)*dl-hpi)
+  qAnom1(j)=fpole*sin((dble(j)-f12)*longGridSpacing-hpi)
 enddo
 
  !Define the PV anomaly:
@@ -35,9 +35,9 @@ aspi=one/asp
 bsq=b**2
 
 do i=1,numLongGridPts
-   lon=dl*dble(i-1)-pi
+   lon=longGridSpacing*dble(i-1)-pi
    do j=1,numLatGridPts
-      lat=(dble(j)-f12)*dl-hpi
+      lat=(dble(j)-f12)*longGridSpacing-hpi
       x=cos(lat)*cos(lon)
       y=cos(lat)*sin(lon)
       z=sin(lat)
@@ -51,13 +51,13 @@ open(11,file='qq_init.r8',form='unformatted', &
 
 ! Layer 1:
 do i=1,numLongGridPts
-   qq(:,i)=qAnom1+vt12*qAnom2(:,i)
+   qq(:,i)=qAnom1+vertMode1InvProjCoeff2*qAnom2(:,i)
 enddo
 write(11,rec=1) zero,qq
 
 ! Layer 2:
 do i=1,numLongGridPts
-   qq(:,i)=qAnom1+vt22*qAnom2(:,i)
+   qq(:,i)=qAnom1+vertMode2InvProjCoeff2*qAnom2(:,i)
 enddo
 write(11,rec=2) zero,qq
 

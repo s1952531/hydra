@@ -7,9 +7,9 @@ program genfg
 use constants
 implicit none
 
-integer,parameter:: mgv=16,ntv=mgv*numLongGridPts, ngv=mgv*numLatGridPts
- !mgv:       Ultra-fine conversion grid ratio
- !ntv,ngv:   number of grid boxes in the x & y directions
+integer,parameter:: ultraFineGridRatio=16,numUltraFineLongGridPts=ultraFineGridRatio*numLongGridPts, numUltraFineLatGridPts=ultraFineGridRatio*numLatGridPts
+ !ultraFineGridRatio:       Ultra-fine conversion grid ratio
+ !numUltraFineLongGridPts,numUltraFineLatGridPts:   number of grid boxes in the x & y directions
 
 integer:: numContoursTot,numNodesTot,i,j,iind,loop
 integer:: ix,ic,iy,ixx,iyy
@@ -20,30 +20,30 @@ integer:: iix1,iix2,iiy1,iiy2
 
 double precision:: qq0(0:numLatGridPts,numLongGridPts,numLayers),qd(numLatGridPts,numLongGridPts,numLayers)
 double precision:: xtd(numLongGridPts),utd(numLongGridPts),etd(numLongGridPts),htd(numLongGridPts),ptd(numLongGridPts),xndeno
-double precision:: rhs(ngv),etdu(ngv),htdu(ngv)
+double precision:: rhs(numUltraFineLatGridPts),etdu(numUltraFineLatGridPts),htdu(numUltraFineLatGridPts)
 
-double precision:: w00(mgv,mgv),w10(mgv,mgv)
-double precision:: w01(mgv,mgv),w11(mgv,mgv)
-integer:: ixfw(ntv),iyfw(ngv)
-integer:: ix0w(ntv),iy0w(ngv)
-integer:: ix1w(ntv),iy1w(ngv)
+double precision:: w00(ultraFineGridRatio,ultraFineGridRatio),w10(ultraFineGridRatio,ultraFineGridRatio)
+double precision:: w01(ultraFineGridRatio,ultraFineGridRatio),w11(ultraFineGridRatio,ultraFineGridRatio)
+integer:: ixfw(numUltraFineLongGridPts),iyfw(numUltraFineLatGridPts)
+integer:: ix0w(numUltraFineLongGridPts),iy0w(numUltraFineLatGridPts)
+integer:: ix1w(numUltraFineLongGridPts),iy1w(numUltraFineLatGridPts)
 
 double precision:: xend,fac,pxu,pxc,pyu,pyc
 double precision:: t,qSPole(numLayers),qdsp(numLayers),qdnp(numLayers),qinc,dq0
 
-double precision:: qa(0:ngv+1,ntv+1)
-real:: tin,qin(numLatGridPts,numLongGridPts),rqa(ngv,ntv),rrqa(ngv/2,ntv/2)
+double precision:: qa(0:numUltraFineLatGridPts+1,numUltraFineLongGridPts+1)
+real:: tin,qin(numLatGridPts,numLongGridPts),rqa(numUltraFineLatGridPts,numUltraFineLongGridPts),rrqa(numUltraFineLatGridPts/2,numUltraFineLongGridPts/2)
 character(len=3):: pind
 character(len=1):: play
 
 !---------------------------------------------------------------
  !Initialise area weights for interpolation of residual PV field
  !onto the ultra-fine horizontal grid:
-fac=one/dble(mgv)
-do ixu=1,mgv
+fac=one/dble(ultraFineGridRatio)
+do ixu=1,ultraFineGridRatio
   pxu=fac*dble(ixu-1)
   pxc=one-pxu
-  do iyu=1,mgv
+  do iyu=1,ultraFineGridRatio
     pyu=fac*dble(iyu-1)
     pyc=one-pyu
     w00(iyu,ixu)=pyc*pxc
@@ -54,28 +54,28 @@ do ixu=1,mgv
 enddo
 
  !modulo values to access above weights:
-do ix=1,ntv
-  ixx=(ix-1)/mgv
+do ix=1,numUltraFineLongGridPts
+  ixx=(ix-1)/ultraFineGridRatio
   ix0w(ix)=1+ixx
   ix1w(ix)=2+ixx-numLongGridPts*(ix0w(ix)/numLongGridPts)
-  ixfw(ix)=ix-mgv*ixx
+  ixfw(ix)=ix-ultraFineGridRatio*ixx
 enddo
 
-do iy=1,ngv-1
-  iyy=iy/mgv
+do iy=1,numUltraFineLatGridPts-1
+  iyy=iy/ultraFineGridRatio
   iy0w(iy)=iyy
   iy1w(iy)=1+iyy
-  iyfw(iy)=1+iy-mgv*iyy
+  iyfw(iy)=1+iy-ultraFineGridRatio*iyy
 enddo
 
  !Initialise fine-grid 4th-order interpolation (full to half grid):
 htdu(1)=one/f74
 etdu(1)=-f14*htdu(1)
-do j=2,ngv-1
+do j=2,numUltraFineLatGridPts-1
   htdu(j)=one/(f32+f14*etdu(j-1))
   etdu(j)=-f14*htdu(j)
 enddo
-htdu(ngv)=one/(f74+f14*etdu(ngv-1))
+htdu(numUltraFineLatGridPts)=one/(f74+f14*etdu(numUltraFineLatGridPts-1))
 
  !Initialise inversion-grid 4th-order interpolation (half to full grid):
 htd(1)=one
@@ -88,8 +88,8 @@ do j=2,numLongGridPts
   etd(j)=-f16*htd(j)
 enddo
 
-ptd(ntm1)=etd(ntm1)+ptd(ntm1)
-do j=ntm2,1,-1
+ptd(numLatGridPts-1)=etd(numLatGridPts-1)+ptd(numLatGridPts-1)
+do j=numLatGridPts-2,1,-1
   ptd(j)=etd(j)*ptd(j+1)+ptd(j)
 enddo
 
@@ -137,9 +137,9 @@ do iz=1,numLayers
     do j=2,numLatGridPts
       utd(j)=f23*(qq0(j,ix,iz)+qq0(j-1,ix,iz))
     enddo
-    utd(ngp1)=f23*(qq0(numLatGridPts,ic,iz)+qq0(numLatGridPts,ix,iz))
-    do j=ngp2,numLongGridPts
-      utd(j)=f23*(qq0(ntp2-j,ic,iz)+qq0(ntp1-j,ic,iz))
+    utd(numLatGridPts+1)=f23*(qq0(numLatGridPts,ic,iz)+qq0(numLatGridPts,ix,iz))
+    do j=numLatGridPts+2,numLongGridPts
+      utd(j)=f23*(qq0(numLatGridPts+2-j,ic,iz)+qq0(numLatGridPts+1-j,ic,iz))
     enddo
 
      !Interpolate qq0 by 4th-order method (periodic):
@@ -147,7 +147,7 @@ do iz=1,numLayers
     do j=2,numLongGridPts
       xtd(j)=(utd(j)-f16*xtd(j-1))*htd(j)
     enddo
-    do j=ntm2,1,-1
+    do j=numLatGridPts-2,1,-1
       xtd(j)=etd(j)*xtd(j+1)+xtd(j)
     enddo
     xtd(numLongGridPts)=(etd(numLongGridPts)*xtd(1)+xtd(numLongGridPts))*xndeno
@@ -182,9 +182,9 @@ do iz=1,numLayers
     do j=2,numLatGridPts
       utd(j)=f23*(qd(j,ix)+qd(j-1,ix,iz))
     enddo
-    utd(ngp1)=f23*(qd(numLatGridPts,ic)+qd(numLatGridPts,ix,iz))
-    do j=ngp2,numLongGridPts
-      utd(j)=f23*(qd(ntp2-j,ic)+qd(ntp1-j,ic,iz))
+    utd(numLatGridPts+1)=f23*(qd(numLatGridPts,ic)+qd(numLatGridPts,ix,iz))
+    do j=numLatGridPts+2,numLongGridPts
+      utd(j)=f23*(qd(numLatGridPts+2-j,ic)+qd(numLatGridPts+1-j,ic,iz))
     enddo
 
      !Interpolate qd by 4th-order method (periodic):
@@ -192,13 +192,13 @@ do iz=1,numLayers
     do j=2,numLongGridPts
       xtd(j)=(utd(j)-f16*xtd(j-1))*htd(j)
     enddo
-    do j=ntm2,1,-1
+    do j=numLatGridPts-2,1,-1
       xtd(j)=etd(j)*xtd(j+1)+xtd(j)
     enddo
     xtd(numLongGridPts)=(etd(numLongGridPts)*xtd(1)+xtd(numLongGridPts))*xndeno
     xend=xtd(numLongGridPts)
 
-    do j=1,ntm1
+    do j=1,numLatGridPts-1
       xtd(j)=ptd(j)*xend+xtd(j)
     enddo
 
@@ -208,7 +208,7 @@ do iz=1,numLayers
     enddo
     qq0(0,ic,iz)=xtd(1)
     do j=1,numLatGridPts
-      qq0(j,ic,iz)=xtd(ntp1-j)
+      qq0(j,ic,iz)=xtd(numLatGridPts+1-j)
     enddo
   enddo
 enddo
@@ -266,13 +266,13 @@ enddo
  !Process layer by layer to save memory:
 do iz=1,numLayers
    !Bi-linear interpolate qq0 to the fine grid and add to qa:
-  do ix=1,ntv
+  do ix=1,numUltraFineLongGridPts
     ixf=ixfw(ix)
     ix0=ix0w(ix)
     ix1=ix1w(ix)
 
     qa(0,ix)=qa(0,ix)+qdsp(iz)
-    do iy=1,ngv-1
+    do iy=1,numUltraFineLatGridPts-1
       iyf=iyfw(iy)
       iy0=iy0w(iy)
       iy1=iy1w(iy)
@@ -282,7 +282,7 @@ do iz=1,numLayers
                          +w01(iyf,ixf)*qq0(iy0,ix1,iz) &
                          +w11(iyf,ixf)*qq0(iy1,ix1,iz)
     enddo
-    qa(ngv,ix)=qa(ngv,ix)+qdnp(iz)
+    qa(numUltraFineLatGridPts,ix)=qa(numUltraFineLatGridPts,ix)+qdnp(iz)
   enddo
    !qdsp & qdnp are the polar qd values (necessarily uniform).
 
@@ -291,26 +291,26 @@ do iz=1,numLayers
   qinc=qSPole(iz)-qa(0,1)
 
    !Perform 4th-order compact interpolation to get qa on the half-grid:
-  do ix=1,ntv
+  do ix=1,numUltraFineLongGridPts
     rhs(1)=qa(1,ix)
-    do iy=2,ngv-1
+    do iy=2,numUltraFineLatGridPts-1
       rhs(iy)=qa(iy,ix)+qa(iy-1,ix)
     enddo
-    rhs(ngv)=qa(ngv-1,ix)
+    rhs(numUltraFineLatGridPts)=qa(numUltraFineLatGridPts-1,ix)
 
     qa(1,ix)=rhs(1)*htdu(1)
-    do iy=2,ngv
+    do iy=2,numUltraFineLatGridPts
       qa(iy,ix)=(rhs(iy)-f14*qa(iy-1,ix))*htdu(iy)
     enddo
 
-    do iy=ngv-1,1,-1
+    do iy=numUltraFineLatGridPts-1,1,-1
       qa(iy,ix)=etdu(iy)*qa(iy+1,ix)+qa(iy,ix)
     enddo
   enddo
 
    !Convert qa+qinc to real*4:
-  do ix=1,ntv
-    do iy=1,ngv
+  do ix=1,numUltraFineLongGridPts
+    do iy=1,numUltraFineLatGridPts
       rqa(iy,ix)=real(qa(iy,ix)+qinc)
     enddo
   enddo
@@ -323,12 +323,12 @@ do iz=1,numLayers
 
   write(*,*) ' Writing fine/q'//play//'-'//pind//'.r4'
   if (iopt .eq. 1) then
-    nxu=ntv
-    nyu=ngv
+    nxu=numUltraFineLongGridPts
+    nyu=numUltraFineLatGridPts
     write(44) real(t),rqa
   else if (iopt .eq. 2) then
-    nxu=ntv/inc
-    nyu=ngv/inc
+    nxu=numUltraFineLongGridPts/inc
+    nyu=numUltraFineLatGridPts/inc
     do ix=1,nxu
       ixo=(ix-1)*inc+1
       do iy=1,nyu
@@ -338,17 +338,17 @@ do iz=1,numLayers
     enddo
     write(44) real(t),rrqa(1:nyu,1:nxu)
   else
-    ix1u=(iix1-1)*mgv+1
-    ix2u=iix2*mgv
+    ix1u=(iix1-1)*ultraFineGridRatio+1
+    ix2u=iix2*ultraFineGridRatio
      !Allow periodic wrapping:
-    nxu=mod(ix2u-ix1u+ntv,ntv)+1
-    iy1u=(iiy1-1)*mgv+1
-    iy2u=iiy2*mgv
+    nxu=mod(ix2u-ix1u+numUltraFineLongGridPts,numUltraFineLongGridPts)+1
+    iy1u=(iiy1-1)*ultraFineGridRatio+1
+    iy2u=iiy2*ultraFineGridRatio
     nyu=iy2u-iy1u+1
     if (ix1u .lt. ix2u) then
       write(44) real(t),rqa(iy1u:iy2u,ix1u:ix2u)
     else
-      write(44) real(t),rqa(iy1u:iy2u,ix1u:ntv),rqa(iy1u:iy2u,1:ix2u)
+      write(44) real(t),rqa(iy1u:iy2u,ix1u:numUltraFineLongGridPts),rqa(iy1u:iy2u,1:ix2u)
     endif
   endif
 
@@ -383,7 +383,7 @@ implicit none
 double precision:: x(numNodesTot),y(numNodesTot),z(numNodesTot),sq(numNodesTot)
 double precision:: cx(numNodesTot),cy(numNodesTot),cz(numNodesTot)
 
-double precision:: clonf(ntv),slonf(ntv)
+double precision:: clonf(numUltraFineLongGridPts),slonf(numUltraFineLongGridPts)
 double precision:: dlf,dlfi,rlonf
 double precision:: sig,rlatc,p,qasp,qanp
 
@@ -422,8 +422,8 @@ enddo
 
 do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
   sig=sign(one,cz(k))
-  sq(k)=dq*sig
-  ntc(k)=ntc(k)-ntu*((2*ntc(k))/ntu)
+  sq(k)=pvJump*sig
+  ntc(k)=ntc(k)-numUltraFineLongGridPts*((2*ntc(k))/numUltraFineLongGridPts)
   if (sig*dble(ntc(k)) < zero) ntc(k)=-ntc(k)
   if (abs(cz(k)) > zero) then
     cx(k)=cx(k)/cz(k)
@@ -439,10 +439,10 @@ qa=zero
 do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
   if (ntc(k) .ne. 0) then
     jump=sign(1,ntc(k))
-    ioff=ntu+ilm1(k)+(1+jump)/2
+    ioff=numUltraFineLongGridPts+ilm1(k)+(1+jump)/2
     ncr=0
     do while (ncr .ne. ntc(k))
-      i=1+mod(ioff+ncr,ntu)
+      i=1+mod(ioff+ncr,numUltraFineLongGridPts)
       rlatc=dlui*(hpi+atan(cx(k)*clonu(i)+cy(k)*slonu(i)))
       j=int(rlatc)+1
       p=rlatc-dble(j-1)
@@ -454,26 +454,26 @@ do k=layerFirstNodeIdx(iz),layerLastNodeIdx(iz)
 enddo
 
  !Get PV values, at half latitudes, by sweeping through latitudes:
-do i=1,ntu
-  do j=2,ngu
+do i=1,numUltraFineLongGridPts
+  do j=2,numUltraFineLatGridPts
     qa(j,i)=qa(j,i)+qa(j-1,i)
   enddo
 enddo
  !Here, qa(j,i) stands for the PV at latitude j-1/2,
- !from j = 1, ..., ngu.
+ !from j = 1, ..., numUltraFineLatGridPts.
 
  !Determine unique polar values:
-qasp=sum(qa(1  ,1:ntu))/dble(ntu)
-qanp=sum(qa(ngu,1:ntu))/dble(ntu)
+qasp=sum(qa(1  ,1:numUltraFineLongGridPts))/dble(numUltraFineLongGridPts)
+qanp=sum(qa(numUltraFineLatGridPts,1:numUltraFineLongGridPts))/dble(numUltraFineLongGridPts)
 
  !Finally, average half-grid PV to full grid where it is needed for
  !contour generation (ugrid2con):
-do i=1,ntu
+do i=1,numUltraFineLongGridPts
   qa(0,i)=qasp
-  do j=1,ngu-1
+  do j=1,numUltraFineLatGridPts-1
     qa(j,i)=f12*(qa(j,i)+qa(j+1,i))
   enddo
-  qa(ngu,i)=qanp
+  qa(numUltraFineLatGridPts,i)=qanp
 enddo
 
 return
@@ -507,7 +507,7 @@ enddo
 do k=1,numNodesTot
   sig=sign(one,cz(k))
   sq(k)=dq0*sig
-  ntc(k)=ntc(k)-ntv*((2*ntc(k))/ntv)
+  ntc(k)=ntc(k)-numUltraFineLongGridPts*((2*ntc(k))/numUltraFineLongGridPts)
   if (sig*dble(ntc(k)) .lt. zero) ntc(k)=-ntc(k)
   if (abs(cz(k)) .gt. zero) then
     cx(k)=cx(k)/cz(k)
@@ -517,8 +517,8 @@ enddo
 
 !----------------------------------------------------------------------
  !Initialise PV jump array:
-do i=1,ntv
-  do j=0,ngv+1
+do i=1,numUltraFineLongGridPts
+  do j=0,numUltraFineLatGridPts+1
     qa(j,i)=zero
   enddo
 enddo
@@ -527,10 +527,10 @@ enddo
 do k=1,numNodesTot
   if (ntc(k) .ne. 0) then
     jump=sign(1,ntc(k))
-    ioff=ntv+ilm1(k)+(1+jump)/2
+    ioff=numUltraFineLongGridPts+ilm1(k)+(1+jump)/2
     ncr=0
     do while (ncr .ne. ntc(k))
-      i=1+mod(ioff+ncr,ntv)
+      i=1+mod(ioff+ncr,numUltraFineLongGridPts)
       rlatc=dlfi*(hpi+atan(cx(k)*clonf(i)+cy(k)*slonf(i)))
       j=int(rlatc)+1
       p=rlatc-dble(j-1)
@@ -542,31 +542,31 @@ do k=1,numNodesTot
 enddo
 
  !Get PV values, at half latitudes, by sweeping through latitudes:
-do i=1,ntv
-  do j=2,ngv
+do i=1,numUltraFineLongGridPts
+  do j=2,numUltraFineLatGridPts
     qa(j,i)=qa(j,i)+qa(j-1,i)
   enddo
 enddo
  !Here, qa(j,i) stands for the PV at latitude j-1/2,
- !from j = 1, ..., ngv.
+ !from j = 1, ..., numUltraFineLatGridPts.
 
  !Determine unique polar values:
 qasp=zero
 qanp=zero
-do i=1,ntv
+do i=1,numUltraFineLongGridPts
   qasp=qasp+qa(1  ,i)
-  qanp=qanp+qa(ngv,i)
+  qanp=qanp+qa(numUltraFineLatGridPts,i)
 enddo
-qasp=qasp/dble(ntv)
-qanp=qanp/dble(ntv)
+qasp=qasp/dble(numUltraFineLongGridPts)
+qanp=qanp/dble(numUltraFineLongGridPts)
 
  !Average half-grid PV to full grid:
-do i=1,ntv
+do i=1,numUltraFineLongGridPts
   qa(0,i)=qasp
-  do j=1,ngv-1
+  do j=1,numUltraFineLatGridPts-1
     qa(j,i)=f12*(qa(j,i)+qa(j+1,i))
   enddo
-  qa(ngv,i)=qanp
+  qa(numUltraFineLatGridPts,i)=qanp
 enddo
 
 return

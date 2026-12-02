@@ -29,12 +29,12 @@ h1o = h1
 h2o = h2
 
 ! Project onto modes (wka,wkb):
-wka = h1*vm11+h2*vm12
-wkb = h1*vm21+h2*vm22
+wka = h1*vertMode1ProjCoeff1+h2*vertMode1ProjCoeff2
+wkb = h1*vertMode2ProjCoeff1+h2*vertMode2ProjCoeff2
 
 ! Project back onto layers:
-h1 = wka*vt11+wkb*vt12
-h2 = wka*vt21+wkb*vt22
+h1 = wka*vertMode1InvProjCoeff1+wkb*vertMode1InvProjCoeff2
+h2 = wka*vertMode2InvProjCoeff1+wkb*vertMode2InvProjCoeff2
 
 ! Compute errors:
 wka = abs(h1-h1o)

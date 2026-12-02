@@ -93,7 +93,7 @@ endif
 !------------------------------------------------------------------
  !Define half-grid values of sinphi = sin(latitude):
 do j = 1, numLatGridPts
-  sinphi(j) = sin(dl*(dble(j)-0.5d0)-hpi)
+  sinphi(j) = sin(longGridSpacing*(dble(j)-0.5d0)-hpi)
 enddo
 
  !Define cos(lat):
@@ -101,7 +101,7 @@ cosphi = sqrt(1.d0-sinphi**2)
 
  !Define longitudes:
 do i = 1, numLongGridPts
-  lambda(i) = dl*dble(i-1)-pi
+  lambda(i) = longGridSpacing*dble(i-1)-pi
 enddo
 
  !Initialise random number generator:

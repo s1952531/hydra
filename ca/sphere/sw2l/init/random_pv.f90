@@ -26,7 +26,7 @@ call generate_random_field(qAnom2, qmax, ordbeg, ordend)
 
 ! Define resting-state barotropic PV, 2*Omega*sin(latitude):
 do j=1,numLatGridPts
-   qAnom1(j) = fpole*sin((dble(j)-f12)*dl-hpi)
+   qAnom1(j) = fpole*sin((dble(j)-f12)*longGridSpacing-hpi)
 enddo
 
 ! Write full PV (including planetary part qAnom1) in each layer:
@@ -35,13 +35,13 @@ open(11,file = 'qq_init.r8',form = 'unformatted', &
 
 ! Layer 1:
 do i=1,numLongGridPts
-   qq(:,i) = qAnom1+vt12*qAnom2(:,i)
+   qq(:,i) = qAnom1+vertMode1InvProjCoeff2*qAnom2(:,i)
 enddo
 write(11,rec=1) zero,qq
 
 ! Layer 2:
 do i=1,numLongGridPts
-   qq(:,i) = qAnom1+vt22*qAnom2(:,i)
+   qq(:,i) = qAnom1+vertMode2InvProjCoeff2*qAnom2(:,i)
 enddo
 write(11,rec=2) zero,qq
 

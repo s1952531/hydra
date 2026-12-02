@@ -11,7 +11,7 @@ implicit none
 double precision:: tc, t, afac
 double precision::  romax, frmax, rorms
 double precision:: aromax,afrmax,arorms
-integer:: iread, na
+integer:: iread, tempNumContoursTot
 
 !---------------------------------------------------------------------
 ! Open data file:
@@ -25,7 +25,7 @@ write(*,*)
 aromax=0.d0
 afrmax=0.d0
 arorms=0.d0
-na=0
+tempNumContoursTot=0
   
 ! Read data and process:
 do
@@ -39,13 +39,13 @@ do
     aromax=aromax+romax
     afrmax=afrmax+frmax
     arorms=arorms+zrms
-    na=na+1
+    tempNumContoursTot=tempNumContoursTot+1
   endif
 
 enddo
 
 ! Finalise averages:
-afac=1.d0/dble(na)
+afac=1.d0/dble(tempNumContoursTot)
 aromax=afac*aromax
 afrmax=afac*afrmax
 arorms=afac*arorms

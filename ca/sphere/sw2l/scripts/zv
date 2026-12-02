@@ -5,7 +5,7 @@
 
 #=====perform the various generic imports========
 import warnings
-import numpy as numNodesOnContourList
+import numpy as np
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import make_axes_locatable
@@ -83,12 +83,12 @@ numLatGridPts=int(first_line.split()[-1])
 in_file.seek(0)
 
 # Read in the full data to a 1d array and close input file:
-raw_data1 = numNodesOnContourList.fromfile(file=in_file,dtype=float,sep='\n')
+raw_data1 = np.fromfile(file=in_file,dtype=float,sep='\n')
 in_file.close()
 nframes = int(len(raw_data1)/(2*numLatGridPts+2))  
 
 in_file=open('evolution/'+file2,'r')
-raw_data2 = numNodesOnContourList.fromfile(file=in_file,dtype=float,sep='\n')
+raw_data2 = np.fromfile(file=in_file,dtype=float,sep='\n')
 in_file.close()
 
 # Set the number of frames:
@@ -101,24 +101,24 @@ print()
 frames=range(0,nframes)
 time=[raw_data1[i*(2*numLatGridPts+2)] for i in frames]
 tim_eles = [i*(2*numLatGridPts+2)+j for i in frames for j in range(2)]
-shaped_data = numNodesOnContourList.delete(raw_data1,tim_eles)[0:(2*numLatGridPts+2)*nframes].reshape((nframes,numLatGridPts,2))
-x1=numNodesOnContourList.zeros((nframes,numLatGridPts))
-y=numNodesOnContourList.zeros((nframes,numLatGridPts))
+shaped_data = np.delete(raw_data1,tim_eles)[0:(2*numLatGridPts+2)*nframes].reshape((nframes,numLatGridPts,2))
+x1=np.zeros((nframes,numLatGridPts))
+y=np.zeros((nframes,numLatGridPts))
 x1max=0.0
 for i in frames:
    x1[i,:]=shaped_data[i].transpose()[0][0:numLatGridPts]
    y[i,:]=shaped_data[i].transpose()[1][0:numLatGridPts]
-   xmax1=max(xmax1,numNodesOnContourList.amax(abs(x1[i,:])))
+   xmax1=max(xmax1,np.amax(abs(x1[i,:])))
 
-shaped_data = numNodesOnContourList.delete(raw_data2,tim_eles)[0:(2*numLatGridPts+2)*nframes].reshape((nframes,numLatGridPts,2))
-x2=numNodesOnContourList.zeros((nframes,numLatGridPts))
+shaped_data = np.delete(raw_data2,tim_eles)[0:(2*numLatGridPts+2)*nframes].reshape((nframes,numLatGridPts,2))
+x2=np.zeros((nframes,numLatGridPts))
 x2max=0.0
 for i in frames:
    x2[i,:]=shaped_data[i].transpose()[0][0:numLatGridPts]
-   xmax2=max(xmax2,numNodesOnContourList.amax(abs(x2[i,:])))
+   xmax2=max(xmax2,np.amax(abs(x2[i,:])))
 
-ymin=-numNodesOnContourList.pi/2.0
-ymax= numNodesOnContourList.pi/2.0
+ymin=-np.pi/2.0
+ymax= np.pi/2.0
 
 aspect=(xmax-xmin)/(ymax-ymin)
 

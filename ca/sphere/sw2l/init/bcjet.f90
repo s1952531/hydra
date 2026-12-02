@@ -41,7 +41,7 @@ amp3 = fac*amp3
 
 ! Define phi_c(lambda):
 do i = 1,numLongGridPts
-   lon = dl*dble(i-1)-pi
+   lon = longGridSpacing*dble(i-1)-pi
    phic(i) = amp2*sin(two*lon)+amp3*sin(three*lon)
 enddo
 
@@ -50,7 +50,7 @@ fac = one/wid**2
 robc = fpole*robc
 do i = 1,numLongGridPts
    do j = 1,numLatGridPts
-      lat = (dble(j)-f12)*dl-hpi
+      lat = (dble(j)-f12)*longGridSpacing-hpi
       qAnom2(j,i) = robc*exp(-fac*(lat-phic(i))**2)
    enddo
 enddo
@@ -58,7 +58,7 @@ enddo
 !-------------------------------------------------------------
 ! Define resting-state barotropic PV, 2*Omega*sin(latitude):
 do j = 1,numLatGridPts
-   lat = (dble(j)-f12)*dl-hpi
+   lat = (dble(j)-f12)*longGridSpacing-hpi
    qAnom1(j) = fpole*sin(lat)
 enddo
 
@@ -68,13 +68,13 @@ open(11,file = 'qq_init.r8',form = 'unformatted', &
 
 ! Layer 1:
 do i = 1,numLongGridPts
-   qq(:,i) = qAnom1+vt12*qAnom2(:,i)
+   qq(:,i) = qAnom1+vertMode1InvProjCoeff2*qAnom2(:,i)
 enddo
 write(11,rec=1) zero,qq
 
 ! Layer 2:
 do i = 1,numLongGridPts
-   qq(:,i) = qAnom1+vt22*qAnom2(:,i)
+   qq(:,i) = qAnom1+vertMode2InvProjCoeff2*qAnom2(:,i)
 enddo
 write(11,rec=2) zero,qq
 ! Note, above qAnom1 is the PV in mode 1 (barotropic) while qAnom2 is

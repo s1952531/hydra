@@ -29,7 +29,7 @@ double precision,parameter:: tolh=1.d-14
  !Physical fields:
 double precision:: h1(numLatGridPts,numLongGridPts),h2(numLatGridPts,numLongGridPts)
 double precision:: u1(numLatGridPts,numLongGridPts),u2(numLatGridPts,numLongGridPts)
-double precision:: z1(numLatGridPts,numLongGridPts),z2(numLatGridPts,numLongGridPts)
+double precision:: zeta1(numLatGridPts,numLongGridPts),zeta2(numLatGridPts,numLongGridPts)
 double precision:: g1(numLatGridPts,numLongGridPts),g2(numLatGridPts,numLongGridPts)
 
 !For computing error from input fields:
@@ -85,13 +85,13 @@ close(11)
  !Read zeta:
 open(11, file = 'zz0_init.r8', form = 'unformatted', &
       access = 'direct', status = 'old', recl = 2*nbytes)
-read(11,rec=1) t, z1
-read(11,rec=2) t, z2
+read(11,rec=1) t, zeta1
+read(11,rec=2) t, zeta2
 close(11)
 
  !Ensure domain average is zero:
-call zeroavg(z1)
-call zeroavg(z2)
+call zeroavg(zeta1)
+call zeroavg(zeta2)
 
 !----------------------------------------------------------------------
  !Read gamma:
@@ -113,8 +113,8 @@ endif
 
  !Compute fixed parts of the source terms needed to invert h:
 do i=1,numLongGridPts
-  fs1(:,i)=g1(:,i)+bet*u1(:,i)-cof*z1(:,i)
-  fs2(:,i)=g2(:,i)+bet*u2(:,i)-cof*z2(:,i)
+  fs1(:,i)=g1(:,i)+bet*u1(:,i)-cof*zeta1(:,i)
+  fs2(:,i)=g2(:,i)+bet*u2(:,i)-cof*zeta2(:,i)
 enddo
 
  !Convert to semi-spectral space:
@@ -123,11 +123,11 @@ call forfft(numLatGridPts,numLongGridPts,fs2,trig,factors)
 
  !Remove global mean values:
 rhs=fs1(:,1)*clat
-avg=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avg=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 fs1(:,1)=fs1(:,1)-avg
 
 rhs=fs2(:,1)*clat
-avg=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avg=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 fs2(:,1)=fs2(:,1)-avg
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
@@ -153,26 +153,26 @@ do while (hnorm > tolh)
    !Solve for h1 & h2 in mode space, where the equations are decoupled.
 
    !Mode 1:
-  wka=h1*vm11+h2*vm12
+  wka=h1*vertMode1ProjCoeff1+h2*vertMode1ProjCoeff2
   call helm1(wka,h1m,wkb)
    !Solves f^2*h_1 - \tilde{c}_1^2*Lap(h_1) = wka, where h_1 is h for mode 1
    !The solution is stored in h1m.
   
    !Mode 2:
-  wka=h1*vm21+h2*vm22
+  wka=h1*vertMode2ProjCoeff1+h2*vertMode2ProjCoeff2
   call helm2(wka,h2m,wkb)
    !Solves f^2*h_2 - \tilde{c}_2^2*Lap(h_2) = wka, where h_2 is h for mode 2
    !The solution is stored in h2m.
 
    !Return h1 & h2 to layers as semi-spectral arrays, then physical ones:
-  h1=h1m*vt11+h2m*vt12
+  h1=h1m*vertMode1InvProjCoeff1+h2m*vertMode1InvProjCoeff2
   call revfft(numLatGridPts,numLongGridPts,h1,trig,factors) 
-  h2=h1m*vt21+h2m*vt22
+  h2=h1m*vertMode2InvProjCoeff1+h2m*vertMode2InvProjCoeff2
   call revfft(numLatGridPts,numLongGridPts,h2,trig,factors) 
 
    !Compute relative rms error:
-  wka=csq1*(h1-h1o)**2+mrat*csq2*(h2-h2o)**2
-  wkb=csq1*h1**2+mrat*csq2*h2**2
+  wka=gravWaveSpeedSqrd1*(h1-h1o)**2+layerMassRatio*gravWaveSpeedSqrd2*(h2-h2o)**2
+  wkb=gravWaveSpeedSqrd1*h1**2+layerMassRatio*gravWaveSpeedSqrd2*h2**2
   hnorm=sqrt(average(wka)/(average(wkb)+small))
    !small = 1.d-12 is added to avoid dividing by zero for a rest state
 

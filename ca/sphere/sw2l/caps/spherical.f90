@@ -39,7 +39,7 @@ double precision,parameter:: p00 = 1.d0/sqrt(4.d0*pi) ! Spherical normalisation
 double precision:: r(numLayers),pmin1(numLayers),pmin2(numLayers)
 double precision:: dn,fac
 double precision:: mu,nu,alp,bet
-integer:: mp,np,msq,nm1
+integer:: mp,np,msq,maxConts1
 
 !----------------------------------------------------------------------
 ! lambda_0^0:
@@ -67,9 +67,9 @@ msq = m*m
 do np = m+2, n
   dn = dble(2*np)
   fac = (dn+1.d0)/((dn-3.d0)*dble(np*np-msq))
-  nm1 = (np-1)**2
-  alp = sqrt(fac*dble(4*nm1-1))
-  bet = sqrt(fac*dble(nm1-msq))
+  maxConts1 = (np-1)**2
+  alp = sqrt(fac*dble(4*maxConts1-1))
+  bet = sqrt(fac*dble(maxConts1-msq))
   p = alp*z*pmin1-bet*pmin2
   pmin2 = Pmin1
   pmin1 = p

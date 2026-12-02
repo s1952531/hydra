@@ -55,10 +55,10 @@ do
     read(63,*) zq2(j)
   enddo
 
-   !Remove mean angular velocity from zuu:
-  ombar=(f1112*(zu1(1)+zu1(numLatGridPts))+sum(zu1(2:ngm1)))*rsumi
+   !Remove mean anumUltraFineLatGridPtslar velocity from zuu:
+  ombar=(f1112*(zu1(1)+zu1(numLatGridPts))+sum(zu1(2:numLatGridPts-1)))*rsumi
   zu1=zu1-ombar*cosLat
-  ombar=(f1112*(zu2(1)+zu2(numLatGridPts))+sum(zu2(2:ngm1)))*rsumi
+  ombar=(f1112*(zu2(1)+zu2(numLatGridPts))+sum(zu2(2:numLatGridPts-1)))*rsumi
   zu2=zu2-ombar*cosLat
 
   write(71) zu1

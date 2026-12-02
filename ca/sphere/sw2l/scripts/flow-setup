@@ -393,8 +393,8 @@ set alpha = $dum[7]
 set gravity = $dum[8]
 
 # Mode short-wave gravity-speeds needed for the height inversion:
-set ctsq1 = $dum[9]
-set ctsq2 = $dum[10]
+set gravWaveSpeedSqrdMode1 = $dum[9]
+set gravWaveSpeedSqrdMode2 = $dum[10]
 
 #-------------------------------------------------------------------
 # Set thermal damping:
@@ -595,7 +595,7 @@ echo " Compiling source files....."
 echo " -----------------------------------------------------------------------"
 
 # Use C pre-processor to put chosen parameters $copts into parameters.f90
-set copts = "-DN_G=$n_lat -DN_CONTQ=$n_q -DT_SIM={$t_sim}d0 -DT_GSAVE={$t_gsave}d0 -DT_CSAVE={$t_csave}d0 -DT_STEP={$dt}d0 -DV_11={$v11}d0 -DV_12={$v12}d0 -DV_21={$v21}d0 -DV_22={$v22}d0 -DC_MODE1={$ctsq1}d0 -DC_MODE2={$ctsq2}d0 -DH_BAR1={$hAvgLayer1}d0 -DH_BAR2={$hAvgLayer2}d0 -DDEN_RAT={$alpha}d0 -DACC_GRAV={$gravity}d0 -DR_THERM1={$r_th1}d0 -DR_THERM2={$r_th2}d0 -DD_RATE={$d_rate}d0 -DPOW_HYPER=$n_nu -DFQ_RMS={$frms}d0 -DT_FQ={$tq}d0 -DN_BEG=$minSpherHarmDegree -DN_END=$maxSpherHarmDegree -DI_SEED=$rngSeed -DTOP_FLAG=$topflag"
+set copts = "-DN_G=$n_lat -DN_CONTQ=$n_q -DT_SIM={$t_sim}d0 -DT_GSAVE={$t_gsave}d0 -DT_CSAVE={$t_csave}d0 -DT_STEP={$dt}d0 -DV_11={$v11}d0 -DV_12={$v12}d0 -DV_21={$v21}d0 -DV_22={$v22}d0 -DC_MODE1={$gravWaveSpeedSqrdMode1}d0 -DC_MODE2={$gravWaveSpeedSqrdMode2}d0 -DH_BAR1={$hAvgLayer1}d0 -DH_BAR2={$hAvgLayer2}d0 -DDEN_RAT={$alpha}d0 -DACC_GRAV={$gravity}d0 -DR_THERM1={$r_th1}d0 -DR_THERM2={$r_th2}d0 -DD_RATE={$d_rate}d0 -DPOW_HYPER=$n_nu -DFQ_RMS={$frms}d0 -DT_FQ={$tq}d0 -DN_BEG=$minSpherHarmDegree -DN_END=$maxSpherHarmDegree -DI_SEED=$rngSeed -DTOP_FLAG=$topflag"
 
 precomp $copts parameters.f90
 

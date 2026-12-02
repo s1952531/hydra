@@ -20,7 +20,7 @@ implicit none
 
 double precision:: qAnom1(numLatGridPts,numLongGridPts),qAnom2(numLatGridPts,numLongGridPts)
 double precision:: h1(numLatGridPts,numLongGridPts),h2(numLatGridPts,numLongGridPts)
-double precision:: z1(numLatGridPts,numLongGridPts),z2(numLatGridPts,numLongGridPts)
+double precision:: zeta1(numLatGridPts,numLongGridPts),zeta2(numLatGridPts,numLongGridPts)
 double precision:: u1(numLatGridPts,numLongGridPts),u2(numLatGridPts,numLongGridPts)
 
 double precision:: wka(numLatGridPts,numLongGridPts),wkb(numLatGridPts,numLongGridPts),wkc(numLatGridPts,numLongGridPts)
@@ -38,7 +38,7 @@ call init_spectral
  !Define latitude and scaling constant for averaging:
 zfac=one/dble(numLongGridPts)
 do j=1,numLatGridPts
-  phi(j)=(dble(j)-f12)*dl-hpi
+  phi(j)=(dble(j)-f12)*longGridSpacing-hpi
 enddo
 
 !---------------------------------------------------------------
@@ -48,9 +48,9 @@ open(31,file='evolution/h1.r4',form='unformatted', &
 open(41,file='evolution/h2.r4',form='unformatted', &
       access='direct',status='old',recl=nbytes)
 
-open(32,file='evolution/z1.r4',form='unformatted', &
+open(32,file='evolution/zeta1.r4',form='unformatted', &
       access='direct',status='old',recl=nbytes)
-open(42,file='evolution/z2.r4',form='unformatted', &
+open(42,file='evolution/zeta2.r4',form='unformatted', &
       access='direct',status='old',recl=nbytes)
 
  !Open all output data files:
@@ -75,9 +75,9 @@ do
   h2=dble(qqr4)
 
   read(32,rec=loop,iostat=iread) tr4,qqr4
-  z1=dble(qqr4)
+  zeta1=dble(qqr4)
   read(42,rec=loop,iostat=iread) tr4,qqr4
-  z2=dble(qqr4)
+  zeta2=dble(qqr4)
 
   write(*,'(a,f9.2)') ' Processing t = ',t
 
@@ -86,7 +86,7 @@ do
 
    !::::::::::::::::::::::::::::::::::::::::::::::::
    !Layer 1:
-  call laplinv(z1,wka,wkb)
+  call laplinv(zeta1,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Switch sign of wkb to define the zonal velocity:
@@ -99,7 +99,7 @@ do
    !Layer 2:
 
    !Invert Laplace's operator on relative vorticity:
-  call laplinv(z2,wka,wkb)
+  call laplinv(zeta2,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Switch sign of wkb to define the zonal velocity:
@@ -111,8 +111,8 @@ do
   !-----------------------------------------------------------------
    !Define PV:
   do i=1,numLongGridPts
-    qAnom1(:,i)=(cof+z1(:,i))/(one+h1(:,i))
-    qAnom2(:,i)=(cof+z2(:,i))/(one+h2(:,i))
+    qAnom1(:,i)=(cof+zeta1(:,i))/(one+h1(:,i))
+    qAnom2(:,i)=(cof+zeta2(:,i))/(one+h2(:,i))
   enddo
   
    !Compute zonal averages:

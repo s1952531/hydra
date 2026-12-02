@@ -16,7 +16,7 @@ integer:: i, j
 !------------------------------------------------------------------
  !Define PV for a rest state:
 do j = 1,numLatGridPts
-  qAnom1(j) = fpole*sin((dble(j)-f12)*dl-hpi)
+  qAnom1(j) = fpole*sin((dble(j)-f12)*longGridSpacing-hpi)
 enddo
 
 do i = 1,numLongGridPts

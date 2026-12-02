@@ -16,7 +16,7 @@ double precision:: qAnom1(numLatGridPts,numLongGridPts),qAnom2(numLatGridPts,num
 double precision:: d1(numLatGridPts,numLongGridPts),d2(numLatGridPts,numLongGridPts)
 double precision:: g1(numLatGridPts,numLongGridPts),g2(numLatGridPts,numLongGridPts)
 double precision:: h1(numLatGridPts,numLongGridPts),h2(numLatGridPts,numLongGridPts)
-double precision:: z1(numLatGridPts,numLongGridPts),z2(numLatGridPts,numLongGridPts)
+double precision:: zeta1(numLatGridPts,numLongGridPts),zeta2(numLatGridPts,numLongGridPts)
 double precision:: u1(numLatGridPts,numLongGridPts),u2(numLatGridPts,numLongGridPts)
 double precision:: v1(numLatGridPts,numLongGridPts),v2(numLatGridPts,numLongGridPts)
 
@@ -127,12 +127,12 @@ v2i = v2
  !Read zeta:
 open(11, file = 'zz0_init.r8', form = 'unformatted', &
       access = 'direct', status = 'old', recl = 2*nbytes)
-read(11,rec=1) t, z1
-read(11,rec=2) t, z2
+read(11,rec=1) t, zeta1
+read(11,rec=2) t, zeta2
 close(11)
  !Keep copies for computing differences below:
-z1i = z1
-z2i = z2
+z1i = zeta1
+z2i = zeta2
 
 !----------------------------------------------------------------------
  !Obtain initial dimensionless height anomaly (h), velocity (u,v),
@@ -155,7 +155,7 @@ endif
 
  !These quantities need initialisation before the first call in order
  !to measure convergence in subroutine main_invert:
-call main_invert(qSpec1,qSpec2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,z1,z2)
+call main_invert(qSpec1,qSpec2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,zeta1,zeta2)
  !Note: qsj, dsj & gsj (j = 1 & 2) are in semi-spectral space while 
  !      hj, uj, vj, qj and zj are in physical space.
 
@@ -183,13 +183,13 @@ wka = abs(v2-v2i)
 wkb = abs(v2i)
 write(*,*) ' Max abs rel error in v2 = ',maxval(wka)/maxval(wkb)
 
-wka = abs(z1-z1i)
+wka = abs(zeta1-z1i)
 wkb = abs(z1i)
-write(*,*) ' Max abs rel error in z1 = ',maxval(wka)/maxval(wkb)
+write(*,*) ' Max abs rel error in zeta1 = ',maxval(wka)/maxval(wkb)
 
-wka = abs(z2-z2i)
+wka = abs(zeta2-z2i)
 wkb = abs(z2i)
-write(*,*) ' Max abs rel error in z2 = ',maxval(wka)/maxval(wkb)
+write(*,*) ' Max abs rel error in zeta2 = ',maxval(wka)/maxval(wkb)
 
  !Save h:
 open(11,file='hh_init.r8',form='unformatted', &
@@ -215,8 +215,8 @@ close(11)
  !Save z:
 open(11,file='zz_init.r8',form='unformatted', &
       access='direct',status='replace',recl=2*nbytes)
-write(11,rec=1) zero,z1
-write(11,rec=2) zero,z2
+write(11,rec=1) zero,zeta1
+write(11,rec=2) zero,zeta2
 close(11)
 
  ! End main program

@@ -100,7 +100,7 @@ if (topoFlag) then
   read(11,rec=1) t, botTopo
   close(11)
   !Store its contribution to the gamma and delta tendencies:
-  gammaSpecTopoSrc = csq1*botTopo
+  gammaSpecTopoSrc = gravWaveSpeedSqrd1*botTopo
   call forfft(numLatGridPts, numLongGridPts, gammaSpecTopoSrc, trig, factors)
   call laplace(gammaSpecTopoSrc, deltaSpecTopoSrc)
   call revfft(numLatGridPts, numLongGridPts, deltaSpecTopoSrc, trig, factors)
@@ -168,7 +168,7 @@ v1 = zero
 v2 = zero
  !These quantities need initialisation before the first call in order
  !to measure convergence in subroutine main_invert:
-call main_invert(qSpec1,qSpec2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,z1,z2)
+call main_invert(qSpec1,qSpec2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,zeta1,zeta2)
  !Note: qSpecj, deltaSpecj & gammaSpecj (j = 1 & 2) are in semi-spectral space while 
  !      hj, uj, vj, qAnomj and zj are in physical space.
 
@@ -189,7 +189,7 @@ enddo
 numContoursTot = 0
 numNodesTot = 0
 layerLastContIdx = 0 !Used in congen initially; must be zero to start
- !Note, the PV jump dq is fixed in constants.f90
+ !Note, the PV jump pvJump is fixed in constants.f90
 
 !--------------------------------------------------------------------
  !Open all plain text diagnostic files:
@@ -221,9 +221,9 @@ open(34, file = 'evolution/h1.r4', form = 'unformatted', access = 'direct', &
       status = 'replace', recl = nbytes)
 open(44, file = 'evolution/h2.r4', form = 'unformatted', access = 'direct', &
       status = 'replace', recl = nbytes)
-open(35, file = 'evolution/z1.r4', form = 'unformatted', access = 'direct', &
+open(35, file = 'evolution/zeta1.r4', form = 'unformatted', access = 'direct', &
       status = 'replace', recl = nbytes)
-open(45, file = 'evolution/z2.r4', form = 'unformatted', access = 'direct', &
+open(45, file = 'evolution/zeta2.r4', form = 'unformatted', access = 'direct', &
       status = 'replace', recl = nbytes)
 
  !Open files for contour writes:

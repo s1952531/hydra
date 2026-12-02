@@ -95,7 +95,7 @@ integer:: i,j,k,m,order
 !----------------------------------------------------------
  !Latitude functions:
 do j=1,numLatGridPts
-  radianLat=(dble(j)-f12)*dl-hpi
+  radianLat=(dble(j)-f12)*longGridSpacing-hpi
   sinLat(j)=sin(radianLat)
   cosLat(j)=cos(radianLat)
 enddo
@@ -121,9 +121,9 @@ wzon(1)=zero
 do m=2,numLatGridPts
   wm=rk(2*(m-1))
   wzon(     m)=wm
-  wzon(ntp2-m)=wm
+  wzon(numLatGridPts+2-m)=wm
 enddo
-wzon(ngp1)=rk(numLongGridPts)
+wzon(numLatGridPts+1)=rk(numLongGridPts)
 wmi=one/wzon(numLatGridPts+1)
 
  !For saving longitudinal spectra (excluding global average):
@@ -172,7 +172,7 @@ do m=1,numLongGridPts
     diss(j,m)=dfac*(fac*secantLat(j))**(2*hyperviscPower)
   enddo
 enddo
-rdis=dt2i+diss
+rdis=recipHalfDt+diss
 
 !-----------------------------------------------------------------
  ! Initialise PV forcing (if present):
@@ -215,8 +215,8 @@ endif
 
 !---------------------------
  !First latitude derivative:
-a0d1=dl*f43
-apd1=dl*f13
+a0d1=longGridSpacing*f43
+apd1=longGridSpacing*f13
 
 htd1(1)=one/a0d1
 ptd1(1)=-apd1*htd1(1)
@@ -228,9 +228,9 @@ do j=2,numLongGridPts
   etd1(j)=-apd1*htd1(j)
 enddo
 
-ptd1(ntm1)=etd1(ntm1)+ptd1(ntm1)
+ptd1(numLatGridPts-1)=etd1(numLatGridPts-1)+ptd1(numLatGridPts-1)
 
-do j=ntm2,1,-1
+do j=numLatGridPts-2,1,-1
   ptd1(j)=etd1(j)*ptd1(j+1)+ptd1(j)
 enddo
 
@@ -238,8 +238,8 @@ denod1=one/(one-etd1(numLongGridPts)*ptd1(1)-ptd1(numLongGridPts))
 
 !----------------------------
  !Second latitude derivative:
-a0d2=dlsq*f56
-apd2=dlsq*f112
+a0d2=longGridSpacing**2*f56
+apd2=longGridSpacing**2*f112
 
 htd2(1)=one/a0d2
 ptd2(1)=-apd2*htd2(1)
@@ -251,9 +251,9 @@ do j=2,numLongGridPts
   etd2(j)=-apd2*htd2(j)
 enddo
 
-ptd2(ntm1)=etd2(ntm1)+ptd2(ntm1)
+ptd2(numLatGridPts-1)=etd2(numLatGridPts-1)+ptd2(numLatGridPts-1)
 
-do j=ntm2,1,-1
+do j=numLatGridPts-2,1,-1
   ptd2(j)=etd2(j)*ptd2(j+1)+ptd2(j)
 enddo
 
@@ -270,18 +270,18 @@ sigm(1)=-one
 psig(1)=0.9d0
 
  !Even physical wavenumbers (0, 2, ...):
-do m=1,ntm1,2
+do m=1,numLatGridPts-1,2
   ksig(m)=2
 enddo
 sigm(2)= one
 psig(2)=1.1d0
 
  !Constants used immediately below (some are used in subroutines):
-pc12=1.2d0/dl**2
+pc12=1.2d0/longGridSpacing**2
 pc24=two*pc12
-dl24=dl/24.d0
+dl24=longGridSpacing/24.d0
 
-amla=0.6d0/dl
+amla=0.6d0/longGridSpacing
 apla=-amla
 
 !------------------------------------------------
@@ -291,15 +291,15 @@ apla=-amla
 htd0(1)=one/f74
 etd0(1)=-f14*htd0(1)
 
-do j=2,ngm1
+do j=2,numLatGridPts-1
   htd0(j)=one/(f32+f14*etd0(j-1))
   etd0(j)=-f14*htd0(j)
 enddo
 
-htd0(numLatGridPts)=one/(f74+f14*etd0(ngm1))
+htd0(numLatGridPts)=one/(f74+f14*etd0(numLatGridPts-1))
 
-rsum=f1112*(cosLat(1)+cosLat(numLatGridPts))+sum(cosLat(2:ngm1))
- !Note, rsum = 1/sin(dl/2) - sin(dl/2)/6 exactly.
+rsum=f1112*(cosLat(1)+cosLat(numLatGridPts))+sum(cosLat(2:numLatGridPts-1))
+ !Note, rsum = 1/sin(longGridSpacing/2) - sin(longGridSpacing/2)/6 exactly.
 rsumi=one/rsum
 dsumi=rsumi/dble(numLongGridPts)
 
@@ -330,7 +330,7 @@ do m=2,numLongGridPts
   fla2(1,m)=0.2d0*cla0(1,m)- dpla*ala0(1,m)
 
   b0=0.8d0
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     c0=-pc24-alpha(j)
     d0=-tanLat(j)
     cmla(j,m)=pc12-0.1d0*alpha(j-1)
@@ -359,13 +359,13 @@ do m=2,numLongGridPts
   c0=(sm-two)*pc12-pm*alpha(numLatGridPts)
   d0=-pm*tanLat(numLatGridPts)
 
-  cmla(numLatGridPts,m)=pc12-0.1d0*alpha(ngm1)
-  dmla(numLatGridPts)=-0.1d0*tanLat(ngm1)
+  cmla(numLatGridPts,m)=pc12-0.1d0*alpha(numLatGridPts-1)
+  dmla(numLatGridPts)=-0.1d0*tanLat(numLatGridPts-1)
 
-  ala0(numLatGridPts,m)=a0+ela1(ngm1,m)*amla      +fla1(ngm1,m)*0.2d0
-  bla0(numLatGridPts,m)=b0+ela2(ngm1,m)*amla      +fla2(ngm1,m)*0.2d0
-  cla0(numLatGridPts,m)=c0+ela1(ngm1,m)*cmla(numLatGridPts,m)+fla1(ngm1,m)*dmla(numLatGridPts)
-  dla0(numLatGridPts,m)=d0+ela2(ngm1,m)*cmla(numLatGridPts,m)+fla2(ngm1,m)*dmla(numLatGridPts)
+  ala0(numLatGridPts,m)=a0+ela1(numLatGridPts-1,m)*amla      +fla1(numLatGridPts-1,m)*0.2d0
+  bla0(numLatGridPts,m)=b0+ela2(numLatGridPts-1,m)*amla      +fla2(numLatGridPts-1,m)*0.2d0
+  cla0(numLatGridPts,m)=c0+ela1(numLatGridPts-1,m)*cmla(numLatGridPts,m)+fla1(numLatGridPts-1,m)*dmla(numLatGridPts)
+  dla0(numLatGridPts,m)=d0+ela2(numLatGridPts-1,m)*cmla(numLatGridPts,m)+fla2(numLatGridPts-1,m)*dmla(numLatGridPts)
 
   deti=one/(ala0(numLatGridPts,m)*dla0(numLatGridPts,m)-bla0(numLatGridPts,m)*cla0(numLatGridPts,m))
   ala0(numLatGridPts,m)=ala0(numLatGridPts,m)*deti
@@ -404,7 +404,7 @@ do m=1,numLongGridPts
   f1si2(1,m)=0.2d0*c1si0(1,m)- dpsi*a1si0(1,m)
 
   b0=0.8d0
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     c0=-pc24-alpha(j)
     d0=-tanLat(j)
     cm1si(j,m)=pc12-0.1d0*alpha(j-1)
@@ -433,13 +433,13 @@ do m=1,numLongGridPts
   c0=(sm-two)*pc12-pm*alpha(numLatGridPts)
   d0=-pm*tanLat(numLatGridPts)
 
-  cm1si(numLatGridPts,m)=pc12-0.1d0*alpha(ngm1)
-  dm1si(numLatGridPts)=-0.1d0*tanLat(ngm1)
+  cm1si(numLatGridPts,m)=pc12-0.1d0*alpha(numLatGridPts-1)
+  dm1si(numLatGridPts)=-0.1d0*tanLat(numLatGridPts-1)
 
-  a1si0(numLatGridPts,m)=a0+e1si1(ngm1,m)*amla       +f1si1(ngm1,m)*0.2d0
-  b1si0(numLatGridPts,m)=b0+e1si2(ngm1,m)*amla       +f1si2(ngm1,m)*0.2d0
-  c1si0(numLatGridPts,m)=c0+e1si1(ngm1,m)*cm1si(numLatGridPts,m)+f1si1(ngm1,m)*dm1si(numLatGridPts)
-  d1si0(numLatGridPts,m)=d0+e1si2(ngm1,m)*cm1si(numLatGridPts,m)+f1si2(ngm1,m)*dm1si(numLatGridPts)
+  a1si0(numLatGridPts,m)=a0+e1si1(numLatGridPts-1,m)*amla       +f1si1(numLatGridPts-1,m)*0.2d0
+  b1si0(numLatGridPts,m)=b0+e1si2(numLatGridPts-1,m)*amla       +f1si2(numLatGridPts-1,m)*0.2d0
+  c1si0(numLatGridPts,m)=c0+e1si1(numLatGridPts-1,m)*cm1si(numLatGridPts,m)+f1si1(numLatGridPts-1,m)*dm1si(numLatGridPts)
+  d1si0(numLatGridPts,m)=d0+e1si2(numLatGridPts-1,m)*cm1si(numLatGridPts,m)+f1si2(numLatGridPts-1,m)*dm1si(numLatGridPts)
 
   deti=one/(a1si0(numLatGridPts,m)*d1si0(numLatGridPts,m)-b1si0(numLatGridPts,m)*c1si0(numLatGridPts,m))
   a1si0(numLatGridPts,m)=a1si0(numLatGridPts,m)*deti
@@ -478,7 +478,7 @@ do m=1,numLongGridPts
   f2si2(1,m)=0.2d0*c2si0(1,m)- dpsi*a2si0(1,m)
 
   b0=0.8d0
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     c0=-pc24-alpha(j)
     d0=-tanLat(j)
     cm2si(j,m)=pc12-0.1d0*alpha(j-1)
@@ -507,13 +507,13 @@ do m=1,numLongGridPts
   c0=(sm-two)*pc12-pm*alpha(numLatGridPts)
   d0=-pm*tanLat(numLatGridPts)
 
-  cm2si(numLatGridPts,m)=pc12-0.1d0*alpha(ngm1)
-  dm2si(numLatGridPts)=-0.1d0*tanLat(ngm1)
+  cm2si(numLatGridPts,m)=pc12-0.1d0*alpha(numLatGridPts-1)
+  dm2si(numLatGridPts)=-0.1d0*tanLat(numLatGridPts-1)
 
-  a2si0(numLatGridPts,m)=a0+e2si1(ngm1,m)*amla       +f2si1(ngm1,m)*0.2d0
-  b2si0(numLatGridPts,m)=b0+e2si2(ngm1,m)*amla       +f2si2(ngm1,m)*0.2d0
-  c2si0(numLatGridPts,m)=c0+e2si1(ngm1,m)*cm2si(numLatGridPts,m)+f2si1(ngm1,m)*dm2si(numLatGridPts)
-  d2si0(numLatGridPts,m)=d0+e2si2(ngm1,m)*cm2si(numLatGridPts,m)+f2si2(ngm1,m)*dm2si(numLatGridPts)
+  a2si0(numLatGridPts,m)=a0+e2si1(numLatGridPts-1,m)*amla       +f2si1(numLatGridPts-1,m)*0.2d0
+  b2si0(numLatGridPts,m)=b0+e2si2(numLatGridPts-1,m)*amla       +f2si2(numLatGridPts-1,m)*0.2d0
+  c2si0(numLatGridPts,m)=c0+e2si1(numLatGridPts-1,m)*cm2si(numLatGridPts,m)+f2si1(numLatGridPts-1,m)*dm2si(numLatGridPts)
+  d2si0(numLatGridPts,m)=d0+e2si2(numLatGridPts-1,m)*cm2si(numLatGridPts,m)+f2si2(numLatGridPts-1,m)*dm2si(numLatGridPts)
 
   deti=one/(a2si0(numLatGridPts,m)*d2si0(numLatGridPts,m)-b2si0(numLatGridPts,m)*c2si0(numLatGridPts,m))
   a2si0(numLatGridPts,m)=a2si0(numLatGridPts,m)*deti
@@ -551,7 +551,7 @@ do m=1,numLongGridPts
   f1he2(1,m)=0.2d0*c1he0(1,m)- dphe*a1he0(1,m)
 
   b0=0.8d0
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     c0=-pc24-alpha(j)
     d0=-tanLat(j)
     cm1he(j,m)=pc12-0.1d0*alpha(j-1)
@@ -580,13 +580,13 @@ do m=1,numLongGridPts
   c0=(sm-two)*pc12-pm*alpha(numLatGridPts)
   d0=-pm*tanLat(numLatGridPts)
 
-  cm1he(numLatGridPts,m)=pc12-0.1d0*alpha(ngm1)
-  dm1he(numLatGridPts)=-0.1d0*tanLat(ngm1)
+  cm1he(numLatGridPts,m)=pc12-0.1d0*alpha(numLatGridPts-1)
+  dm1he(numLatGridPts)=-0.1d0*tanLat(numLatGridPts-1)
 
-  a1he0(numLatGridPts,m)=a0+e1he1(ngm1,m)*amla       +f1he1(ngm1,m)*0.2d0
-  b1he0(numLatGridPts,m)=b0+e1he2(ngm1,m)*amla       +f1he2(ngm1,m)*0.2d0
-  c1he0(numLatGridPts,m)=c0+e1he1(ngm1,m)*cm1he(numLatGridPts,m)+f1he1(ngm1,m)*dm1he(numLatGridPts)
-  d1he0(numLatGridPts,m)=d0+e1he2(ngm1,m)*cm1he(numLatGridPts,m)+f1he2(ngm1,m)*dm1he(numLatGridPts)
+  a1he0(numLatGridPts,m)=a0+e1he1(numLatGridPts-1,m)*amla       +f1he1(numLatGridPts-1,m)*0.2d0
+  b1he0(numLatGridPts,m)=b0+e1he2(numLatGridPts-1,m)*amla       +f1he2(numLatGridPts-1,m)*0.2d0
+  c1he0(numLatGridPts,m)=c0+e1he1(numLatGridPts-1,m)*cm1he(numLatGridPts,m)+f1he1(numLatGridPts-1,m)*dm1he(numLatGridPts)
+  d1he0(numLatGridPts,m)=d0+e1he2(numLatGridPts-1,m)*cm1he(numLatGridPts,m)+f1he2(numLatGridPts-1,m)*dm1he(numLatGridPts)
 
   deti=one/(a1he0(numLatGridPts,m)*d1he0(numLatGridPts,m)-b1he0(numLatGridPts,m)*c1he0(numLatGridPts,m))
   a1he0(numLatGridPts,m)=a1he0(numLatGridPts,m)*deti
@@ -624,7 +624,7 @@ do m=1,numLongGridPts
   f2he2(1,m)=0.2d0*c2he0(1,m)- dphe*a2he0(1,m)
 
   b0=0.8d0
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     c0=-pc24-alpha(j)
     d0=-tanLat(j)
     cm2he(j,m)=pc12-0.1d0*alpha(j-1)
@@ -653,13 +653,13 @@ do m=1,numLongGridPts
   c0=(sm-two)*pc12-pm*alpha(numLatGridPts)
   d0=-pm*tanLat(numLatGridPts)
 
-  cm2he(numLatGridPts,m)=pc12-0.1d0*alpha(ngm1)
-  dm2he(numLatGridPts)=-0.1d0*tanLat(ngm1)
+  cm2he(numLatGridPts,m)=pc12-0.1d0*alpha(numLatGridPts-1)
+  dm2he(numLatGridPts)=-0.1d0*tanLat(numLatGridPts-1)
 
-  a2he0(numLatGridPts,m)=a0+e2he1(ngm1,m)*amla       +f2he1(ngm1,m)*0.2d0
-  b2he0(numLatGridPts,m)=b0+e2he2(ngm1,m)*amla       +f2he2(ngm1,m)*0.2d0
-  c2he0(numLatGridPts,m)=c0+e2he1(ngm1,m)*cm2he(numLatGridPts,m)+f2he1(ngm1,m)*dm2he(numLatGridPts)
-  d2he0(numLatGridPts,m)=d0+e2he2(ngm1,m)*cm2he(numLatGridPts,m)+f2he2(ngm1,m)*dm2he(numLatGridPts)
+  a2he0(numLatGridPts,m)=a0+e2he1(numLatGridPts-1,m)*amla       +f2he1(numLatGridPts-1,m)*0.2d0
+  b2he0(numLatGridPts,m)=b0+e2he2(numLatGridPts-1,m)*amla       +f2he2(numLatGridPts-1,m)*0.2d0
+  c2he0(numLatGridPts,m)=c0+e2he1(numLatGridPts-1,m)*cm2he(numLatGridPts,m)+f2he1(numLatGridPts-1,m)*dm2he(numLatGridPts)
+  d2he0(numLatGridPts,m)=d0+e2he2(numLatGridPts-1,m)*cm2he(numLatGridPts,m)+f2he2(numLatGridPts-1,m)*dm2he(numLatGridPts)
 
   deti=one/(a2he0(numLatGridPts,m)*d2he0(numLatGridPts,m)-b2he0(numLatGridPts,m)*c2he0(numLatGridPts,m))
   a2he0(numLatGridPts,m)=a2he0(numLatGridPts,m)*deti
@@ -670,14 +670,14 @@ enddo
 
 !--------------------------------------------------------
  !Re-define damping operator for use in qd time stepping:
-diss=two/(one+dt2*diss)
+diss=two/(one+halfDt*diss)
 
 return 
 end subroutine init_spectral
 
 !======================================================================
 
-subroutine main_invert(qSpec1,qSpec2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,z1,z2)
+subroutine main_invert(qSpec1,qSpec2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,zeta1,zeta2)
 ! Given the PV anomaly qs, divergence ds and acceleration divergence gs
 ! (all in spectral space and in both layers), this routine computes the
 ! dimensionless depth anomaly h and the velocity field (u,v) in physical
@@ -702,7 +702,7 @@ double precision:: h1(numLatGridPts,numLongGridPts),h2(numLatGridPts,numLongGrid
 double precision:: u1(numLatGridPts,numLongGridPts),u2(numLatGridPts,numLongGridPts)
 double precision:: v1(numLatGridPts,numLongGridPts),v2(numLatGridPts,numLongGridPts)
 double precision:: qAnom1(numLatGridPts,numLongGridPts),qAnom2(numLatGridPts,numLongGridPts)
-double precision:: z1(numLatGridPts,numLongGridPts),z2(numLatGridPts,numLongGridPts)
+double precision:: zeta1(numLatGridPts,numLongGridPts),zeta2(numLatGridPts,numLongGridPts)
 
  !Local parameters and variables:
 double precision,parameter:: tole=1.d-14
@@ -787,8 +787,8 @@ do while (enorm > tole)
 
    !Compute relative vorticity (now guaranteed to have zero average):
   do i=1,numLongGridPts
-    z1(:,i)=qAnom1(:,i)*(one+h1(:,i))-cof
-    z2(:,i)=qAnom2(:,i)*(one+h2(:,i))-cof
+    zeta1(:,i)=qAnom1(:,i)*(one+h1(:,i))-cof
+    zeta2(:,i)=qAnom2(:,i)*(one+h2(:,i))-cof
   enddo
 
    !-------------------------------------------------------------
@@ -799,10 +799,10 @@ do while (enorm > tole)
    !Layer 1:
   
    !Convert the relative vorticity to semi-spectral space and de-alias:
-  call dealias(z1)
+  call dealias(zeta1)
 
    !Invert Laplace's operator on relative vorticity:
-  call laplinv(z1,wka,wkb)
+  call laplinv(zeta1,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
@@ -814,7 +814,7 @@ do while (enorm > tole)
   do m=1,numLongGridPts
     u1(:,m)=ud1(:,m)-wkb(:,m)
     v1(:,m)=vd1(:,m)+secantLat*wkc(:,m)
-    h1(:,m)=gammaSpec1(:,m)+beta*u1(:,m)-cof*(z1(:,m)-cof*h1(:,m))
+    h1(:,m)=gammaSpec1(:,m)+beta*u1(:,m)-cof*(zeta1(:,m)-cof*h1(:,m))
   enddo
    !All the terms in this loop are semi-spectral. Note, we will solve
    !f^2*h_1 - Lap(c_1^2*h_1+(rho_2/rho_1)*c_2^2*h_2) = h1, which follows
@@ -824,10 +824,10 @@ do while (enorm > tole)
    !Layer 2:
   
    !Convert the relative vorticity to semi-spectral space and de-alias:
-  call dealias(z2)
+  call dealias(zeta2)
   
    !Invert Laplace's operator on relative vorticity:
-  call laplinv(z2,wka,wkb)
+  call laplinv(zeta2,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
@@ -839,7 +839,7 @@ do while (enorm > tole)
   do m=1,numLongGridPts
     u2(:,m)=ud2(:,m)-wkb(:,m)
     v2(:,m)=vd2(:,m)+secantLat*wkc(:,m)
-    h2(:,m)=gammaSpec2(:,m)+beta*u2(:,m)-cof*(z2(:,m)-cof*h2(:,m))
+    h2(:,m)=gammaSpec2(:,m)+beta*u2(:,m)-cof*(zeta2(:,m)-cof*h2(:,m))
   enddo
    !All the terms in this loop are semi-spectral. Note, we will solve
    !f^2*h_2 - Lap(c_1^2*h_1+c_2^2*h_2) = h2, which follows from
@@ -849,21 +849,21 @@ do while (enorm > tole)
    !Solve for h1 & h2 in mode space, where the equations are decoupled.
 
    !Mode 1:
-  wka=h1*vm11+h2*vm12
+  wka=h1*vertMode1ProjCoeff1+h2*vertMode1ProjCoeff2
   call helm1(wka,hm1,wkb)
    !Solves f^2*h_1 - \tilde{c}_1^2*Lap(h_1) = wka, where h_1 is h for mode 1
    !The solution is stored in hm1.
   
    !Mode 2:
-  wka=h1*vm21+h2*vm22
+  wka=h1*vertMode2ProjCoeff1+h2*vertMode2ProjCoeff2
   call helm2(wka,hm2,wkb)
    !Solves f^2*h_2 - \tilde{c}_2^2*Lap(h_2) = wka, where h_2 is h for mode 2
    !The solution is stored in hm2.
 
    !Return h1 & h2 to layers as semi-spectral arrays, then physical ones:
-  h1=hm1*vt11+hm2*vt12
+  h1=hm1*vertMode1InvProjCoeff1+hm2*vertMode1InvProjCoeff2
   call revfft(numLatGridPts,numLongGridPts,h1,trig,factors) 
-  h2=hm1*vt21+hm2*vt22
+  h2=hm1*vertMode2InvProjCoeff1+hm2*vertMode2InvProjCoeff2
   call revfft(numLatGridPts,numLongGridPts,h2,trig,factors) 
 
    !Return semi-spectral velocity field to physical space:
@@ -874,9 +874,9 @@ do while (enorm > tole)
   call revfft(numLatGridPts,numLongGridPts,v2,trig,factors)
 
    !Compute relative error (measured by the energy norm):
-  wka=        (u1-u1o)**2+(v1-v1o)**2+csq1*(h1-h1o)**2 &
-       +mrat*((u2-u2o)**2+(v2-v2o)**2+csq2*(h2-h2o)**2)
-  wkb=u1**2+v1**2+csq1*h1**2+mrat*(u2**2+v2**2+csq2*h2**2)
+  wka=        (u1-u1o)**2+(v1-v1o)**2+gravWaveSpeedSqrd1*(h1-h1o)**2 &
+       +layerMassRatio*((u2-u2o)**2+(v2-v2o)**2+gravWaveSpeedSqrd2*(h2-h2o)**2)
+  wkb=u1**2+v1**2+gravWaveSpeedSqrd1*h1**2+layerMassRatio*(u2**2+v2**2+gravWaveSpeedSqrd2*h2**2)
   enorm=sqrt(average(wka)/(average(wkb)+small))
    !Small = 1.d-12 is added to avoid dividing by zero for a rest state
 
@@ -896,8 +896,8 @@ enddo
 
 !------------------------------------------------------------------
  !Return semi-spectral relative vorticity field to physical space:
-call revfft(numLatGridPts,numLongGridPts,z1,trig,factors)
-call revfft(numLatGridPts,numLongGridPts,z2,trig,factors)
+call revfft(numLatGridPts,numLongGridPts,zeta1,trig,factors)
+call revfft(numLatGridPts,numLongGridPts,zeta2,trig,factors)
 
  !Return the PV anomaly in qAnom1 & qAnom2:
 do i=1,numLongGridPts
@@ -928,19 +928,19 @@ integer:: j,m
 !---------------------------------------------------------------
  !Solve for the zonal part of der (ensure src has zero average):
 rhs=src(:,1)*cosLat
-const=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+const=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 rhs=rhs-const*cosLat
 
 pfg(1)=dl24*(21.d0*rhs(1)+rhs(2))
-do j=2,ngm1
+do j=2,numLatGridPts-1
   pfg(j)=pfg(j-1)+dl24*(rhs(j-1)+22.d0*rhs(j)+rhs(j+1))
 enddo
 
 rhs(1)=pfg(1)
-do j=2,ngm1
+do j=2,numLatGridPts-1
   rhs(j)=pfg(j)+pfg(j-1)
 enddo
-rhs(numLatGridPts)=pfg(ngm1)
+rhs(numLatGridPts)=pfg(numLatGridPts-1)
 
 der(1,1)=rhs(1)*htd0(1)
 
@@ -948,7 +948,7 @@ do j=2,numLatGridPts
   der(j,1)=(rhs(j)-f14*der(j-1,1))*htd0(j)
 enddo
 
-do j=ngm1,1,-1
+do j=numLatGridPts-1,1,-1
   der(j,1)=etd0(j)*der(j+1,1)+der(j,1)
 enddo
 
@@ -957,10 +957,10 @@ der(:,1)=der(:,1)*secantLat
 !-------------------------------------------------------
  !Solve for the zonal part of sol:
 pfg(1)=dl24*(21.d0*der(1,1)+der(2,1))
-do j=2,ngm1
+do j=2,numLatGridPts-1
   pfg(j)=pfg(j-1)+dl24*(der(j-1,1)+22.d0*der(j,1)+der(j+1,1))
 enddo
-pfg(numLatGridPts)=pfg(ngm1)+dl24*(der(ngm1,1)+21.d0*der(numLatGridPts,1))
+pfg(numLatGridPts)=pfg(numLatGridPts-1)+dl24*(der(numLatGridPts-1,1)+21.d0*der(numLatGridPts,1))
 
 rhs(1)=pfg(1)
 do j=2,numLatGridPts
@@ -973,13 +973,13 @@ do j=2,numLatGridPts
   sol(j,1)=(rhs(j)-f14*sol(j-1,1))*htd0(j)
 enddo
 
-do j=ngm1,1,-1
+do j=numLatGridPts-1,1,-1
   sol(j,1)=etd0(j)*sol(j+1,1)+sol(j,1)
 enddo
 
  !Remove global mean value of sol:
 rhs=sol(:,1)*cosLat
-const=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+const=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sol(:,1)=sol(:,1)-const
 
 !------------------------------------------------------------------
@@ -989,10 +989,10 @@ do m=2,numLongGridPts
   pm=psig(ksig(m))
 
   rhs(1)=pm*src(1,m)+0.1d0*src(2,m)
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     rhs(j)=src(j,m)+0.1d0*(src(j-1,m)+src(j+1,m))
   enddo
-  rhs(numLatGridPts)=0.1d0*src(ngm1,m)+pm*src(numLatGridPts,m)
+  rhs(numLatGridPts)=0.1d0*src(numLatGridPts-1,m)+pm*src(numLatGridPts,m)
 
   sol(1,m)=-rhs(1)*bla0(1,m)
   der(1,m)= rhs(1)*ala0(1,m)
@@ -1004,7 +1004,7 @@ do m=2,numLongGridPts
     der(j,m)=vtdb*ala0(j,m)-utdb*cla0(j,m)
   enddo
 
-  do j=ngm1,1,-1
+  do j=numLatGridPts-1,1,-1
     sol(j,m)=ela1(j,m)*sol(j+1,m)+ela2(j,m)*der(j+1,m)+sol(j,m)
     der(j,m)=fla1(j,m)*sol(j+1,m)+fla2(j,m)*der(j+1,m)+der(j,m)
   enddo
@@ -1039,10 +1039,10 @@ do m=1,numLongGridPts
   pm=psig(ksig(m))
 
   rhs(1)=pm*src(1,m)+0.1d0*src(2,m)
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     rhs(j)=src(j,m)+0.1d0*(src(j-1,m)+src(j+1,m))
   enddo
-  rhs(numLatGridPts)=0.1d0*src(ngm1,m)+pm*src(numLatGridPts,m)
+  rhs(numLatGridPts)=0.1d0*src(numLatGridPts-1,m)+pm*src(numLatGridPts,m)
 
    !This is needed to be able to use the stored coefficients:
   rhs=-ctsq1i*rhs
@@ -1056,7 +1056,7 @@ do m=1,numLongGridPts
     der(j,m)=vtdb*a1si0(j,m)-utdb*c1si0(j,m)
   enddo
 
-  do j=ngm1,1,-1
+  do j=numLatGridPts-1,1,-1
     sol(j,m)=e1si1(j,m)*sol(j+1,m)+e1si2(j,m)*der(j+1,m)+sol(j,m)
     der(j,m)=f1si1(j,m)*sol(j+1,m)+f1si2(j,m)*der(j+1,m)+der(j,m)
   enddo
@@ -1064,7 +1064,7 @@ enddo
 
  !Remove global mean value of sol:
 rhs=sol(:,1)*cosLat
-avgsol=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgsol=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sol(:,1)=sol(:,1)-avgsol
 
 return
@@ -1096,10 +1096,10 @@ do m=1,numLongGridPts
   pm=psig(ksig(m))
 
   rhs(1)=pm*src(1,m)+0.1d0*src(2,m)
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     rhs(j)=src(j,m)+0.1d0*(src(j-1,m)+src(j+1,m))
   enddo
-  rhs(numLatGridPts)=0.1d0*src(ngm1,m)+pm*src(numLatGridPts,m)
+  rhs(numLatGridPts)=0.1d0*src(numLatGridPts-1,m)+pm*src(numLatGridPts,m)
 
    !This is needed to be able to use the stored coefficients:
   rhs=-ctsq2i*rhs
@@ -1113,7 +1113,7 @@ do m=1,numLongGridPts
     der(j,m)=vtdb*a2si0(j,m)-utdb*c2si0(j,m)
   enddo
 
-  do j=ngm1,1,-1
+  do j=numLatGridPts-1,1,-1
     sol(j,m)=e2si1(j,m)*sol(j+1,m)+e2si2(j,m)*der(j+1,m)+sol(j,m)
     der(j,m)=f2si1(j,m)*sol(j+1,m)+f2si2(j,m)*der(j+1,m)+der(j,m)
   enddo
@@ -1121,7 +1121,7 @@ enddo
 
  !Remove global mean value of sol:
 rhs=sol(:,1)*cosLat
-avgsol=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgsol=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sol(:,1)=sol(:,1)-avgsol
 
 return
@@ -1152,10 +1152,10 @@ do m=1,numLongGridPts
   pm=psig(ksig(m))
 
   rhs(1)=pm*src(1,m)+0.1d0*src(2,m)
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     rhs(j)=src(j,m)+0.1d0*(src(j-1,m)+src(j+1,m))
   enddo
-  rhs(numLatGridPts)=0.1d0*src(ngm1,m)+pm*src(numLatGridPts,m)
+  rhs(numLatGridPts)=0.1d0*src(numLatGridPts-1,m)+pm*src(numLatGridPts,m)
 
    !This is needed to be able to use the stored coefficients:
   rhs=-ctsq1i*rhs
@@ -1169,7 +1169,7 @@ do m=1,numLongGridPts
     der(j,m)=vtdb*a1he0(j,m)-utdb*c1he0(j,m)
   enddo
 
-  do j=ngm1,1,-1
+  do j=numLatGridPts-1,1,-1
     sol(j,m)=e1he1(j,m)*sol(j+1,m)+e1he2(j,m)*der(j+1,m)+sol(j,m)
     der(j,m)=f1he1(j,m)*sol(j+1,m)+f1he2(j,m)*der(j+1,m)+der(j,m)
   enddo
@@ -1177,7 +1177,7 @@ enddo
 
  !Remove global mean value of sol:
 rhs=sol(:,1)*cosLat
-avgsol=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgsol=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sol(:,1)=sol(:,1)-avgsol
 
 return
@@ -1208,10 +1208,10 @@ do m=1,numLongGridPts
   pm=psig(ksig(m))
 
   rhs(1)=pm*src(1,m)+0.1d0*src(2,m)
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     rhs(j)=src(j,m)+0.1d0*(src(j-1,m)+src(j+1,m))
   enddo
-  rhs(numLatGridPts)=0.1d0*src(ngm1,m)+pm*src(numLatGridPts,m)
+  rhs(numLatGridPts)=0.1d0*src(numLatGridPts-1,m)+pm*src(numLatGridPts,m)
 
    !This is needed to be able to use the stored coefficients:
   rhs=-ctsq2i*rhs
@@ -1225,7 +1225,7 @@ do m=1,numLongGridPts
     der(j,m)=vtdb*a2he0(j,m)-utdb*c2he0(j,m)
   enddo
 
-  do j=ngm1,1,-1
+  do j=numLatGridPts-1,1,-1
     sol(j,m)=e2he1(j,m)*sol(j+1,m)+e2he2(j,m)*der(j+1,m)+sol(j,m)
     der(j,m)=f2he1(j,m)*sol(j+1,m)+f2he2(j,m)*der(j+1,m)+der(j,m)
   enddo
@@ -1233,7 +1233,7 @@ enddo
 
  !Remove global mean value of sol:
 rhs=sol(:,1)*cosLat
-avgsol=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgsol=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sol(:,1)=sol(:,1)-avgsol
 
 return
@@ -1262,13 +1262,13 @@ do i=1,numLatGridPts
 
    !Source vector:
   src(1)=var(2,i)-var(1,ic)
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     src(j)=var(j+1,i)-var(j-1,i)
   enddo
-  src(numLatGridPts)  =var(numLatGridPts,ic)-var(ngm1,i)
-  src(ngp1)=var(ngm1,ic)-var(numLatGridPts,i)
-  do j=ngp2,ntm1
-    src(j)=var(numLongGridPts-j,ic)-var(ntp2-j,ic)
+  src(numLatGridPts)  =var(numLatGridPts,ic)-var(numLatGridPts-1,i)
+  src(numLatGridPts+1)=var(numLatGridPts-1,ic)-var(numLatGridPts,i)
+  do j=numLatGridPts+2,numLatGridPts-1
+    src(j)=var(numLongGridPts-j,ic)-var(numLatGridPts+2-j,ic)
   enddo
   src(numLongGridPts)=var(1,i)-var(2,ic)
 
@@ -1279,14 +1279,14 @@ do i=1,numLatGridPts
     sol(j)=(src(j)-apd1*sol(j-1))*htd1(j)
   enddo
 
-  do j=ntm2,1,-1
+  do j=numLatGridPts-2,1,-1
     sol(j)=etd1(j)*sol(j+1)+sol(j)
   enddo
 
   sol(numLongGridPts)=(etd1(numLongGridPts)*sol(1)+sol(numLongGridPts))*denod1
   solend=sol(numLongGridPts)
 
-  do j=1,ntm1
+  do j=1,numLatGridPts-1
     sol(j)=ptd1(j)*solend+sol(j)
   enddo
 
@@ -1294,8 +1294,8 @@ do i=1,numLatGridPts
   do j=1,numLatGridPts
     der(j,i)=sol(j)
   enddo
-  do j=ngp1,numLongGridPts
-    der(ntp1-j,ic)=-sol(j)
+  do j=numLatGridPts+1,numLongGridPts
+    der(numLatGridPts+1-j,ic)=-sol(j)
   enddo
 enddo
 
@@ -1333,17 +1333,17 @@ do i=1,numLatGridPts
    !Source vectors:
   src1(1)=wka(2,i)-wka(1,ic)
   src2(1)=wka(2,i)-two*wka(1,i)+wka(1,ic)
-  do j=2,ngm1
+  do j=2,numLatGridPts-1
     src1(j)=wka(j+1,i)-wka(j-1,i)
     src2(j)=wka(j+1,i)-two*wka(j,i)+wka(j-1,i)
   enddo
-  src1(numLatGridPts)  =wka(numLatGridPts,ic)-wka(ngm1,i)
-  src2(numLatGridPts)  =wka(numLatGridPts,ic) -two*wka(numLatGridPts,i)+wka(ngm1,i)
-  src1(ngp1)=wka(ngm1,ic)-wka(numLatGridPts,i)
-  src2(ngp1)=wka(ngm1,ic)-two*wka(numLatGridPts,ic)+wka(numLatGridPts,i)
-  do j=ngp2,ntm1
-    src1(j)=wka(numLongGridPts-j,ic)-wka(ntp2-j,ic)
-    src2(j)=wka(numLongGridPts-j,ic)-two*wka(ntp1-j,ic)+wka(ntp2-j,ic)
+  src1(numLatGridPts)  =wka(numLatGridPts,ic)-wka(numLatGridPts-1,i)
+  src2(numLatGridPts)  =wka(numLatGridPts,ic) -two*wka(numLatGridPts,i)+wka(numLatGridPts-1,i)
+  src1(numLatGridPts+1)=wka(numLatGridPts-1,ic)-wka(numLatGridPts,i)
+  src2(numLatGridPts+1)=wka(numLatGridPts-1,ic)-two*wka(numLatGridPts,ic)+wka(numLatGridPts,i)
+  do j=numLatGridPts+2,numLatGridPts-1
+    src1(j)=wka(numLongGridPts-j,ic)-wka(numLatGridPts+2-j,ic)
+    src2(j)=wka(numLongGridPts-j,ic)-two*wka(numLatGridPts+1-j,ic)+wka(numLatGridPts+2-j,ic)
   enddo
   src1(numLongGridPts)=wka(1,i)-wka(2,ic)
   src2(numLongGridPts)=wka(1,i)-two*wka(1,ic)+wka(2,ic)
@@ -1357,7 +1357,7 @@ do i=1,numLatGridPts
     sol2(j)=(src2(j)-apd2*sol2(j-1))*htd2(j)
   enddo
 
-  do j=ntm2,1,-1
+  do j=numLatGridPts-2,1,-1
     sol1(j)=etd1(j)*sol1(j+1)+sol1(j)
     sol2(j)=etd2(j)*sol2(j+1)+sol2(j)
   enddo
@@ -1368,7 +1368,7 @@ do i=1,numLatGridPts
   sol1end=sol1(numLongGridPts)
   sol2end=sol2(numLongGridPts)
 
-  do j=1,ntm1
+  do j=1,numLatGridPts-1
     sol1(j)=ptd1(j)*sol1end+sol1(j)
     sol2(j)=ptd2(j)*sol2end+sol2(j)
   enddo
@@ -1377,8 +1377,8 @@ do i=1,numLatGridPts
   do j=1,numLatGridPts
     der(j,i)=sol2(j)-tanLat(j)*sol1(j)
   enddo
-  do j=ngp1,numLongGridPts
-    der(ntp1-j,ic)=sol2(j)+tanLat(ntp1-j)*sol1(j)
+  do j=numLatGridPts+1,numLongGridPts
+    der(numLatGridPts+1-j,ic)=sol2(j)+tanLat(numLatGridPts+1-j)*sol1(j)
   enddo
 enddo
 
@@ -1414,7 +1414,7 @@ do i=1,numLatGridPts
   ic=i+numLatGridPts
   do j=1,numLatGridPts
     tra(i,j)     =var(j,i)
-    tra(i,ntp1-j)=var(j,ic)
+    tra(i,numLatGridPts+1-j)=var(j,ic)
   enddo
 enddo
 
@@ -1434,7 +1434,7 @@ do i=1,numLatGridPts
   ic=i+numLatGridPts
   do j=1,numLatGridPts
     var(j,i) =tra(i,j)
-    var(j,ic)=tra(i,ntp1-j)
+    var(j,ic)=tra(i,numLatGridPts+1-j)
   enddo
 enddo
 
@@ -1471,7 +1471,7 @@ do i=1,numLatGridPts
   ic=i+numLatGridPts
   do j=1,numLatGridPts
     tra(i,j)     =var(j,i)
-    tra(i,ntp1-j)=var(j,ic)
+    tra(i,numLatGridPts+1-j)=var(j,ic)
   enddo
 enddo
 
@@ -1491,7 +1491,7 @@ do i=1,numLatGridPts
   ic=i+numLatGridPts
   do j=1,numLatGridPts
     var(j,i) =tra(i,j)
-    var(j,ic)=tra(i,ntp1-j)
+    var(j,ic)=tra(i,numLatGridPts+1-j)
   enddo
 enddo
 
@@ -1530,7 +1530,7 @@ do i=1,numLatGridPts
   ic=i+numLatGridPts
   do j=1,numLatGridPts
     tra(i,j)     =var(j,i)
-    tra(i,ntp1-j)=var(j,ic)
+    tra(i,numLatGridPts+1-j)=var(j,ic)
   enddo
 enddo
 
@@ -1550,7 +1550,7 @@ do i=1,numLatGridPts
   ic=i+numLatGridPts
   do j=1,numLatGridPts
     var(j,i) =tra(i,j)
-    var(j,ic)=tra(i,ntp1-j)
+    var(j,ic)=tra(i,numLatGridPts+1-j)
   enddo
 enddo
 
@@ -1588,7 +1588,7 @@ do i=1,numLatGridPts
   ic=i+numLatGridPts
   do j=1,numLatGridPts
     tra(i,j)     =var(j,i)
-    tra(i,ntp1-j)=var(j,ic)
+    tra(i,numLatGridPts+1-j)=var(j,ic)
   enddo
 enddo
 
@@ -1596,7 +1596,7 @@ enddo
 call forfft(numLatGridPts,numLongGridPts,tra,trig,factors) 
 
  !Truncate spectrally in latitude:
-tra(:,kda1:kda2)=zero
+tra(:,deAliasMin:deAliasMax)=zero
 
  !Inverse FFT in latitude:
 call revfft(numLatGridPts,numLongGridPts,tra,trig,factors) 
@@ -1606,7 +1606,7 @@ do i=1,numLatGridPts
   ic=i+numLatGridPts
   do j=1,numLatGridPts
     var(j,i) =tra(i,j)
-    var(j,ic)=tra(i,ntp1-j)
+    var(j,ic)=tra(i,numLatGridPts+1-j)
   enddo
 enddo
 
@@ -1614,7 +1614,7 @@ enddo
 call forfft(numLatGridPts,numLongGridPts,var,trig,factors) 
 
  !Truncate spectrally in longitude:
-var(:,kda1:kda2)=zero
+var(:,deAliasMin:deAliasMax)=zero
 
 return
 end subroutine dealias
@@ -1641,7 +1641,7 @@ enddo
 
 vrms=zero
 do i=1,numLongGridPts
-  vrms=vrms+f1112*(wka(1,i)+wka(numLatGridPts,i))+sum(wka(2:ngm1,i))
+  vrms=vrms+f1112*(wka(1,i)+wka(numLatGridPts,i))+sum(wka(2:numLatGridPts-1,i))
 enddo
 vrms=sqrt(vrms*dsumi)
 
@@ -1671,7 +1671,7 @@ enddo
  !Compute 4th-order average:
 vsum=zero
 do i=1,numLongGridPts
-  vsum=vsum+f1112*(wka(1,i)+wka(numLatGridPts,i))+sum(wka(2:ngm1,i))
+  vsum=vsum+f1112*(wka(1,i)+wka(numLatGridPts,i))+sum(wka(2:numLatGridPts-1,i))
 enddo
 vsum=vsum*dsumi
 
@@ -1704,7 +1704,7 @@ enddo
  !Compute 4th-order average:
 vsum=zero
 do i=1,numLongGridPts
-  vsum=vsum+f1112*(wka(1,i)+wka(numLatGridPts,i))+sum(wka(2:ngm1,i))
+  vsum=vsum+f1112*(wka(1,i)+wka(numLatGridPts,i))+sum(wka(2:numLatGridPts-1,i))
 enddo
 average=vsum*dsumi
 
@@ -1731,11 +1731,11 @@ integer:: m,mc
 !-------------------------------------------------------------
  !Compute power spectrum excluding global average in var(:,1):
 do m=2,numLatGridPts
-  mc=ntp2-m
+  mc=numLatGridPts+2-m
   pow(m-1)=sum(cosLat*(var(:,m)**2+var(:,mc)**2))
 enddo
 
-pow(numLatGridPts)=sum(cosLat*var(:,ngp1)**2)
+pow(numLatGridPts)=sum(cosLat*var(:,numLatGridPts+1)**2)
 
 return
 end subroutine longspec

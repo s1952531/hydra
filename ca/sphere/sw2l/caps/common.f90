@@ -13,8 +13,8 @@ use force
 !-----------------------------------------------------------------------
 
  !PV anomaly, relative vorticity and PV residual for recontouring:
-double precision:: qAnom1(numLatGridPts,numLongGridPts), z1(numLatGridPts,numLongGridPts)
-double precision:: qAnom2(numLatGridPts,numLongGridPts), z2(numLatGridPts,numLongGridPts)
+double precision:: qAnom1(numLatGridPts,numLongGridPts), zeta1(numLatGridPts,numLongGridPts)
+double precision:: qAnom2(numLatGridPts,numLongGridPts), zeta2(numLatGridPts,numLongGridPts)
 double precision:: qResid(numLatGridPts,numLongGridPts,2), qSPole(2), qNPole(2)
 
  !Velocity field and dimensionless height anomaly in physical space:

@@ -40,9 +40,9 @@ zc = sin(phic)
 ! Define scaled topography botTopo:
 fac = four/wid**2
 do i = 1,numLongGridPts
-   lon = dl*dble(i-1)-pi
+   lon = longGridSpacing*dble(i-1)-pi
    do j = 1,numLatGridPts
-      lat = (dble(j)-f12)*dl-hpi
+      lat = (dble(j)-f12)*longGridSpacing-hpi
       x = cos(phi)*cos(lam)
       y = cos(phi)*sin(lam)
       z = sin(phi)

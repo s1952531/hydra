@@ -280,9 +280,9 @@ call velint(u1,u2,v1,v2,u,v,w)
  !Loop over nodes i:
 do i=1,numNodesTot
    !Store x^n+0.5*dt*u(x^n,t^n) for efficiency in the iteration below:
-  xtmp=x(i)+dt2*u(i)
-  ytmp=y(i)+dt2*v(i)
-  ztmp=z(i)+dt2*w(i)
+  xtmp=x(i)+halfDt*u(i)
+  ytmp=y(i)+halfDt*v(i)
+  ztmp=z(i)+halfDt*w(i)
    !Ensure point remains on the unit sphere:
   fac=one/sqrt(xtmp**2+ytmp**2+ztmp**2)
   xi(i)=fac*xtmp
@@ -301,11 +301,11 @@ enddo
 
  !Store delta and gamma at the current time level "n" after projection
  !onto vertical modes in dsi & gsi:
-dsi1=deltaSpec1*vm11+deltaSpec2*vm12
-dsi2=deltaSpec1*vm21+deltaSpec2*vm22
+dsi1=deltaSpec1*vertMode1ProjCoeff1+deltaSpec2*vertMode1ProjCoeff2
+dsi2=deltaSpec1*vertMode2ProjCoeff1+deltaSpec2*vertMode2ProjCoeff2
 
-gsi1=gammaSpec1*vm11+gammaSpec2*vm12
-gsi2=gammaSpec1*vm21+gammaSpec2*vm22
+gsi1=gammaSpec1*vertMode1ProjCoeff1+gammaSpec2*vertMode1ProjCoeff2
+gsi2=gammaSpec1*vertMode2ProjCoeff1+gammaSpec2*vertMode2ProjCoeff2
  !dsi & gsi remain fixed throughout the iteration below (do not re-use).
 
  !Calculate the source terms for PV (sqs,sqd) as well as those for
@@ -318,26 +318,26 @@ call source(sqs1,sqs2,sqd1,sqd2,sds1,sds2,sgs1,sgs2)
  !Store PV field quantities that remain fixed (do not re-use):
 qdi1=qd1
 qdi2=qd2
-qdm1=qd1+dt4*sqd1
-qdm2=qd2+dt4*sqd2
+qdm1=qd1+quarterDt*sqd1
+qdm2=qd2+quarterDt*sqd2
 
-qsi1=qSpec1+dt2*sqs1
-qsi2=qSpec2+dt2*sqs2 
+qsi1=qSpec1+halfDt*sqs1
+qsi2=qSpec2+halfDt*sqs2 
  !Note: the PV evolution does not couple the layers.
 
  !Initial guess for qd & qs at time level "n+1":
-qd1=diss*(qdm1+dt4*sqd1)-qdi1
-qd2=diss*(qdm2+dt4*sqd2)-qdi2
+qd1=diss*(qdm1+quarterDt*sqd1)-qdi1
+qd2=diss*(qdm2+quarterDt*sqd2)-qdi2
 
-qSpec1=qsi1+dt2*sqs1
-qSpec2=qsi2+dt2*sqs2
+qSpec1=qsi1+halfDt*sqs1
+qSpec2=qsi2+halfDt*sqs2
 
  !Store arrays needed for updating delta and gamma (in mode space):
-nds1=sds1*vm11+sds2*vm12+dt4i*dsi1 !N_delta^n + (4/dt)*delta^n (mode 1)
-nds2=sds1*vm21+sds2*vm22+dt4i*dsi2 !N_delta^n + (4/dt)*delta^n (mode 2)
+nds1=sds1*vertMode1ProjCoeff1+sds2*vertMode1ProjCoeff2+recipQuarterDt*dsi1 !N_delta^n + (4/dt)*delta^n (mode 1)
+nds2=sds1*vertMode2ProjCoeff1+sds2*vertMode2ProjCoeff2+recipQuarterDt*dsi2 !N_delta^n + (4/dt)*delta^n (mode 2)
 
-ngs1=sgs1*vm11+sgs2*vm12+dt4i*gsi1 !N_gamma^n + (4/dt)*gamma^n (mode 1)
-ngs2=sgs1*vm21+sgs2*vm22+dt4i*gsi2 !N_gamma^n + (4/dt)*gamma^n (mode 2)
+ngs1=sgs1*vertMode1ProjCoeff1+sgs2*vertMode1ProjCoeff2+recipQuarterDt*gsi1 !N_gamma^n + (4/dt)*gamma^n (mode 1)
+ngs2=sgs1*vertMode2ProjCoeff1+sgs2*vertMode2ProjCoeff2+recipQuarterDt*gsi2 !N_gamma^n + (4/dt)*gamma^n (mode 2)
  !These remain fixed throughout the iteration below (do not re-use).
 
  !Obtain estimates for ds (delta) and gs (gamma) at time level "n+1":
@@ -367,9 +367,9 @@ do iter=1,niter
    !Update contours:
   call velint(u1,u2,v1,v2,u,v,w)
   do i=1,numNodesTot
-    xtmp=xi(i)+dt2*u(i)
-    ytmp=yi(i)+dt2*v(i)
-    ztmp=zi(i)+dt2*w(i)
+    xtmp=xi(i)+halfDt*u(i)
+    ytmp=yi(i)+halfDt*v(i)
+    ztmp=zi(i)+halfDt*w(i)
     fac=one/sqrt(xtmp**2+ytmp**2+ztmp**2)
     x(i)=fac*xtmp
     y(i)=fac*ytmp
@@ -378,8 +378,8 @@ do iter=1,niter
    !Now (x,y,z) contain a new guess for x^{n+1}, etc.
 
    !Update PV fields:
-  qd1=diss*(qdm1+dt4*sqd1)-qdi1
-  qd2=diss*(qdm2+dt4*sqd2)-qdi2
+  qd1=diss*(qdm1+quarterDt*sqd1)-qdi1
+  qd2=diss*(qdm2+quarterDt*sqd2)-qdi2
 
   qSpec1=qsi1+dt*sqs1
   qSpec2=qsi2+dt*sqs2
@@ -451,11 +451,11 @@ double precision:: sgs1(numLatGridPts,numLongGridPts),sgs2(numLatGridPts,numLong
  !in commons; it is safe to do this as ds & gs are available for
  !use, and they are overwritten here on return with the solution
  !for delta^{n+1} and gamma^{n+1} for each *layer*:
-deltaSpec1=sds1*vm11+sds2*vm12
-deltaSpec2=sds1*vm21+sds2*vm22
+deltaSpec1=sds1*vertMode1ProjCoeff1+sds2*vertMode1ProjCoeff2
+deltaSpec2=sds1*vertMode2ProjCoeff1+sds2*vertMode2ProjCoeff2
 
-gammaSpec1=sgs1*vm11+sgs2*vm12
-gammaSpec2=sgs1*vm21+sgs2*vm22
+gammaSpec1=sgs1*vertMode1ProjCoeff1+sgs2*vertMode1ProjCoeff2
+gammaSpec2=sgs1*vertMode2ProjCoeff1+sgs2*vertMode2ProjCoeff2
 
 !@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
  !Update delta^{n+1} & gamma^{n+1} for mode 1:
@@ -477,12 +477,12 @@ gammaSpec2=rdis*sgs2-sds2-gsi2  !gamma^{n+1}
 
 !-------------------------------------------------------------
  !Finally convert mode quantities (deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2) to layers:
-sds1=deltaSpec1*vt11+deltaSpec2*vt12
-deltaSpec2 =deltaSpec1*vt21+deltaSpec2*vt22
+sds1=deltaSpec1*vertMode1InvProjCoeff1+deltaSpec2*vertMode1InvProjCoeff2
+deltaSpec2 =deltaSpec1*vertMode2InvProjCoeff1+deltaSpec2*vertMode2InvProjCoeff2
 deltaSpec1=sds1
 
-sgs1=gammaSpec1*vt11+gammaSpec2*vt12
-gammaSpec2 =gammaSpec1*vt21+gammaSpec2*vt22
+sgs1=gammaSpec1*vertMode1InvProjCoeff1+gammaSpec2*vertMode1InvProjCoeff2
+gammaSpec2 =gammaSpec1*vertMode2InvProjCoeff1+gammaSpec2*vertMode2InvProjCoeff2
 gammaSpec1=sgs1
  !Now gs & gs contain delta^{n+1} & gamma^{n+1} for each *layer*
 
@@ -546,7 +546,7 @@ call latder(wka,wkh)                ! wkh = d(qd1)/d(lat)
 sqd1=-om1*wkg-v1*wkh
 
  !Add baroclinic PV forcing (qForcing) if present:
-if (forcing) sqd1=sqd1+vt12*qForcing
+if (forcing) sqd1=sqd1+vertMode1InvProjCoeff2*qForcing
 
  !Add non-conservative term associated with thermal damping if present:
 if (thermal) then
@@ -568,7 +568,7 @@ call latder(wka,wkh)                ! wkh = d(qd2)/d(lat)
 sqd2=-om2*wkg-v2*wkh
 
  !Add baroclinic PV forcing (qForcing) if present:
-if (forcing) sqd2=sqd2+vt22*qForcing
+if (forcing) sqd2=sqd2+vertMode2InvProjCoeff2*qForcing
 
  !Add non-conservative term associated with thermal damping if present:
 if (thermal) then
@@ -652,7 +652,7 @@ call latder(d1,wkc)                 ! wkc = d(delta)/d(lat)
 
  !Compute the nonlinear part of the velocity divergence tendency:
 usq1=u1**2+v1**2 ! *** Do not re-use usq1 ***
-sds1=two*(wka*(z1-wka)-wkb*(wkb+d1))-usq1-d1**2-om1*wkg-v1*wkc
+sds1=two*(wka*(zeta1-wka)-wkb*(wkb+d1))-usq1-d1**2-om1*wkg-v1*wkc
  !om1 = u_1/r on rhs above; *** wka & wkb now safe to re-use below ***
 
  !Add effect of fixed topography (if present) --- layer 1 only:
@@ -701,7 +701,7 @@ call latder(d2,wkc)                 ! wkc = d(delta)/d(lat)
 
  !Compute the nonlinear part of the velocity divergence tendency:
 usq2=u2**2+v2**2 ! *** Do not re-use usq2 ***
-sds2=two*(wka*(z2-wka)-wkb*(wkb+d2))-usq2-d2**2-om2*wkg-v2*wkc
+sds2=two*(wka*(zeta2-wka)-wkb*(wkb+d2))-usq2-d2**2-om2*wkg-v2*wkc
  !om2 = u_2/r on rhs above; *** wka & wkb now safe to re-use below ***
 
  !Convert to semi-spectral space and de-alias:
@@ -729,7 +729,7 @@ if (thermal) wke=wke+thermDampRate1*h1
  !Compute Laplacian of wke = div(h_1*(u_1,v_1)) after de-aliasing:
 call dealias(wke)
 call laplace(wke,wkg)
-wkg=csq1*wkg
+wkg=gravWaveSpeedSqrd1*wkg
  !wkg = c_1^2*Lap(div(h_1*(u_1,v_1))) in semi-spectral space
 
 !::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -748,7 +748,7 @@ if (thermal) wke=wke+thermDampRate2*h2
  !Compute Laplacian of wke after de-aliasing:
 call dealias(wke)
 call laplace(wke,wkh)
-wkh=csq2*wkh
+wkh=gravWaveSpeedSqrd2*wkh
  !wkh = c_2^2*Lap(div(h_2*(u_2,v_2))) in semi-spectral space
 
 !:::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -756,7 +756,7 @@ wkh=csq2*wkh
 
  !Define wkf = f*zeta_1 & wkd = 2*f*beta*v_1:
 do i=1,numLongGridPts
-  wkf(:,i)=cof*z1(:,i)            !cof = f
+  wkf(:,i)=cof*zeta1(:,i)            !cof = f
   wkd(:,i)=dfb*v1(:,i)            !dfb = 2*f*beta
 enddo
 
@@ -773,7 +773,7 @@ sgs1=d1*wkf+om1*wke+v1*wkc+wkd
 call dealias(sgs1)
 
  !Define B = c_1^2*h_1 + (rho_2/rho_1)*c_2^2*h_2 + (u_1^2 + v_1^2)/2 -> wkb:
-wkb=csq1*h1+densityRatio*csq2*h2+f12*usq1
+wkb=gravWaveSpeedSqrd1*h1+densityRatio*gravWaveSpeedSqrd2*h2+f12*usq1
  !De-alias and convert to semi-spectral space:
 call dealias(wkb)
  !Add effect of fixed topography (if present) --- layer 1 only:
@@ -791,7 +791,7 @@ sgs1=wkg+densityRatio*wkh+fpole*wkf-sgs1
 
  !Define wkf = f*zeta_2 & wkd = 2*f*beta*v_2:
 do i=1,numLongGridPts
-  wkf(:,i)=cof*z2(:,i)            !cof = f
+  wkf(:,i)=cof*zeta2(:,i)            !cof = f
   wkd(:,i)=dfb*v2(:,i)            !dfb = 2*f*beta
 enddo
 
@@ -808,7 +808,7 @@ sgs2=d2*wkf+om2*wke+v2*wkc+wkd
 call dealias(sgs2)
 
  !Define B = c_1^2*h_1 + c_2^2*h_2 + (u_2^2 + v_2^2)/2 -> wkb:
-wkb=csq1*h1+csq2*h2+f12*usq2
+wkb=gravWaveSpeedSqrd1*h1+gravWaveSpeedSqrd2*h2+f12*usq2
  !De-alias and convert to semi-spectral space:
 call dealias(wkb)
  !Calculate dB/d(lon) -> wkf (keep this semi-spectral):
@@ -822,19 +822,19 @@ sgs2=wkg+wkh+fpole*wkf-sgs2
 !-----------------------------------------------------
  !Remove global mean values of sds & sgs:
 rhs=sds1(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sds1(:,1)=sds1(:,1)-avgval
 
 rhs=sds2(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sds2(:,1)=sds2(:,1)-avgval
 
 rhs=sgs1(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sgs1(:,1)=sgs1(:,1)-avgval
 
 rhs=sgs2(:,1)*cosLat
-avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:ngm1)))*rsumi
+avgval=(f1112*(rhs(1)+rhs(numLatGridPts))+sum(rhs(2:numLatGridPts-1)))*rsumi
 sgs2(:,1)=sgs2(:,1)-avgval
 
 return
@@ -877,7 +877,7 @@ qt2=qt2+qc2+qd2
  !Invert PV, divergence and acceleration divergence to obtain the
  !dimensionless height anomaly and velocity field, as well as the
  !gridded PV anomaly and relative vorticity (see spectral.f90):
-call main_invert(qt1,qt2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,z1,z2)
+call main_invert(qt1,qt2,deltaSpec1,deltaSpec2,gammaSpec1,gammaSpec2,h1,h2,u1,u2,v1,v2,qAnom1,qAnom2,zeta1,zeta2)
  !Note: qTot, ds & gs (for each layer) are in semi-spectral space while 
  !      h, u, v, q and z are in physical space.
 
@@ -971,15 +971,15 @@ double precision:: zmax,frmax,zrms
 
 !----------------------------------------------------------------------
 ! Compute diagnostics:
-zmax=max(maxval(abs(z1)),maxval(abs(z2)))
+zmax=max(maxval(abs(zeta1)),maxval(abs(zeta2)))
 
 wka=(u1**2+v1**2)/(one+h1)
 wkb=(u2**2+v2**2)/(one+h2)
-frmax=sqrt(max(csq1i*maxval(wka),csq2i*maxval(wkb)))
+frmax=sqrt(max(recipGravWaveSpeedSqrd1*maxval(wka),recipGravWaveSpeedSqrd2*maxval(wkb)))
 
-wka=mfac*(z1**2+mrat*z2**2)
+wka=layerMassNormFactor*(zeta1**2+layerMassRatio*zeta2**2)
 zrms=sqrt(average(wka))
-! above, mfac = 1/(1+mrat) where mrat is the layer mass ratio
+! above, layerMassNormFactor = 1/(1+layerMassRatio) where layerMassRatio is the layer mass ratio
 
 !Increment the integral of |zeta|_max:
 twist=twist+dt*zmax
@@ -994,7 +994,7 @@ end subroutine diagnose
 
 subroutine savegrid(igrids)
 
-! Saves fields, energy components, angular momenta and spectra
+! Saves fields, energy components, anumUltraFineLatGridPtslar momenta and spectra
 ! of various fields at the desired save time
 
 implicit none
@@ -1023,30 +1023,30 @@ ekin=twoPi*average(wkp)
 ! Potential energy:
 if (topoFlag) then
    wkp=hAvgLayer1*botTopo+wka !Physical height of the top of layer 1
-   wkp=wka*(two*wkp-wka)+densityRatio*wkb*(two*wkp+wkb)-dape
+   wkp=wka*(two*wkp-wka)+densityRatio*wkb*(two*wkp+wkb)-availablePEOffset
 else
-   wkp=wka**2+densityRatio*wkb*(two*wka+wkb)-dape
+   wkp=wka**2+densityRatio*wkb*(two*wka+wkb)-availablePEOffset
 endif
 epot=twoPi*gravity*average(wkp)
 ! wkp: potential energy density
-! dape = hbar_1**2+(rho_2/rho_1)*hbar_2*(2*hbar_1+hbar_2): ensures that
+! availablePEOffset = hbar_1**2+(rho_2/rho_1)*hbar_2*(2*hbar_1+hbar_2): ensures that
 !        a state of rest has zero potential energy (see constants.f90)
 ! *** wka & wkb are now free to re-use ***
 
  !Total energy (sum of the above):
 etot=ekin+epot
 
- !Compute angular momentum:
+ !Compute anumUltraFineLatGridPtslar momenumUltraFineLongGridPtsm:
 do i=1,numLongGridPts
   wka(:,i)=cosLat*((one+h1(:,i))*u1(:,i)+omega*cosLat*h1(:,i))
   wkb(:,i)=cosLat*((one+h2(:,i))*u2(:,i)+omega*cosLat*h2(:,i))
 enddo
- !wka & wkb: angular momentum densities in layers 1 and 2
+ !wka & wkb: anumUltraFineLatGridPtslar momenumUltraFineLongGridPtsm densities in layers 1 and 2
  !Omega = planetary rotation rate (= 2*pi, see constants.f90)
 wkp=wka+densityRatio*wkb
 angm=fourpi*average(wkp)
 
- !Write energies & angular momentum to ecomp.asc:
+ !Write energies & anumUltraFineLatGridPtslar momenumUltraFineLongGridPtsm to ecomp.asc:
 write(15,'(f13.6,4(1x,f16.9))') t,ekin,epot,etot,angm
 write(*,'(a,f13.6,a,f14.7,a,f14.7)') ' t = ',t,'     E = ',etot, &
                                      '     A = ',angm
@@ -1057,14 +1057,14 @@ write(*,'(a,f13.6,a,f14.7,a,f14.7)') ' t = ',t,'     E = ',etot, &
  !onto the barotropic & baroclinic modes (1 & 2):
 
 ! Relative vorticity:
-wka=z1
+wka=zeta1
 call forfft(numLatGridPts,numLongGridPts,wka,trig,factors)
-wkb=z2
+wkb=zeta2
 call forfft(numLatGridPts,numLongGridPts,wkb,trig,factors)
-wkp=wka*vm11+wkb*vm12      !Barotropic (mode 1)
+wkp=wka*vertMode1ProjCoeff1+wkb*vertMode1ProjCoeff2      !Barotropic (mode 1)
 call longspec(wkp,spec1)
 spec1=log10(spec1+1.d-32)
-wkp=wka*vm21+wkb*vm22      !Baroclinic (mode 2)
+wkp=wka*vertMode2ProjCoeff1+wkb*vertMode2ProjCoeff2      !Baroclinic (mode 2)
 call longspec(wkp,spec2)
 spec2=log10(spec2+1.d-32)
 write(51,'(f13.6,1x,i5)') t,numLatGridPts
@@ -1073,10 +1073,10 @@ do m=1,numLatGridPts
 enddo
 
 ! Divergence:
-wkp=deltaSpec1*vm11+deltaSpec2*vm12      !Barotropic (mode 1)
+wkp=deltaSpec1*vertMode1ProjCoeff1+deltaSpec2*vertMode1ProjCoeff2      !Barotropic (mode 1)
 call longspec(wkp,spec1)
 spec1=log10(spec1+1.d-32)
-wkp=deltaSpec1*vm21+deltaSpec2*vm22      !Baroclinic (mode 2)
+wkp=deltaSpec1*vertMode2ProjCoeff1+deltaSpec2*vertMode2ProjCoeff2      !Baroclinic (mode 2)
 call longspec(wkp,spec2)
 spec2=log10(spec2+1.d-32)
 write(52,'(f13.6,1x,i5)') t,numLatGridPts
@@ -1085,10 +1085,10 @@ do m=1,numLatGridPts
 enddo
 
 ! Acceleration divergence:
-wkp=gammaSpec1*vm11+gammaSpec2*vm12      !Barotropic (mode 1)
+wkp=gammaSpec1*vertMode1ProjCoeff1+gammaSpec2*vertMode1ProjCoeff2      !Barotropic (mode 1)
 call longspec(wkp,spec1)
 spec1=log10(spec1+1.d-32)
-wkp=gammaSpec1*vm21+gammaSpec2*vm22      !Baroclinic (mode 2)
+wkp=gammaSpec1*vertMode2ProjCoeff1+gammaSpec2*vertMode2ProjCoeff2      !Baroclinic (mode 2)
 call longspec(wkp,spec2)
 spec2=log10(spec2+1.d-32)
 write(53,'(f13.6,1x,i5)') t,numLatGridPts
@@ -1101,10 +1101,10 @@ wka=h1
 call forfft(numLatGridPts,numLongGridPts,wka,trig,factors)
 wkb=h2
 call forfft(numLatGridPts,numLongGridPts,wkb,trig,factors)
-wkp=wka*vm11+wkb*vm12      !Barotropic (mode 1)
+wkp=wka*vertMode1ProjCoeff1+wkb*vertMode1ProjCoeff2      !Barotropic (mode 1)
 call longspec(wkp,spec1)
 spec1=log10(spec1+1.d-32)
-wkp=wka*vm21+wkb*vm22      !Baroclinic (mode 2)
+wkp=wka*vertMode2ProjCoeff1+wkb*vertMode2ProjCoeff2      !Baroclinic (mode 2)
 call longspec(wkp,spec2)
 spec2=log10(spec2+1.d-32)
 write(54,'(f13.6,1x,i5)') t,numLatGridPts
@@ -1140,8 +1140,8 @@ write(34,rec=igrids) real(t),real(h1)
 write(44,rec=igrids) real(t),real(h2)
 
 ! Relative vorticity:
-write(35,rec=igrids) real(t),real(z1)
-write(45,rec=igrids) real(t),real(z2)
+write(35,rec=igrids) real(t),real(zeta1)
+write(45,rec=igrids) real(t),real(zeta2)
 
 return
 end subroutine savegrid
@@ -1166,7 +1166,7 @@ write(*,'(a,f12.5)') ' Saving contours at t = ',t
 write(pind(1:3),'(i3.3)') irec
 
  !Write contours to the contours subdirectory:
-write(80,'(i8,1x,i9,1x,f12.5,1x,f16.12)') numContoursTot,numNodesTot,t,dq
+write(80,'(i8,1x,i9,1x,f12.5,1x,f16.12)') numContoursTot,numNodesTot,t,pvJump
 
  !Save residual needed to build ultra-fine-grid PV for plotting purposes:
 qa=qt1-qc1

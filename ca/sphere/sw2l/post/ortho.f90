@@ -103,9 +103,9 @@ else if (iopt == 2) then
 else if (iopt == 3) then
   if (jopt == 1) then
      !Open input files for z:
-    open(11,file='evolution/z1.r4', form='unformatted', &
+    open(11,file='evolution/zeta1.r4', form='unformatted', &
           access='direct',status='old',recl=nbytes)
-    open(12,file='evolution/z2.r4', form='unformatted', &
+    open(12,file='evolution/zeta2.r4', form='unformatted', &
           access='direct',status='old',recl=nbytes)
      !Open output files:      
     open(21,file='evolution/z1op.r4',form='unformatted', &
@@ -230,7 +230,7 @@ integer:: ny,nx,contourIdxToLayerIdx
 integer:: i,j,loop,iread
 integer:: iy,iz,ic,ip1,jp1
 
-real:: qq(0:ngp1,numLongGridPts),qqop(nx,ny)
+real:: qq(0:numLatGridPts+1,numLongGridPts),qqop(nx,ny)
 real:: yg(ny),zg(nx)
 real:: qqbg,t,dy,dz,det
 real:: rlatc,clatc,slatc,rlonc,clonc,slonc
@@ -273,8 +273,8 @@ do
     ic=i+numLatGridPts
     qq(0,i)=qq(1,ic)
     qq(0,ic)=qq(1,i)
-    qq(ngp1,i)=qq(numLatGridPts,ic)
-    qq(ngp1,ic)=qq(numLatGridPts,i)
+    qq(numLatGridPts+1,i)=qq(numLatGridPts,ic)
+    qq(numLatGridPts+1,ic)=qq(numLatGridPts,i)
   enddo
 
    !Do interpolation in chosen perspective:
@@ -292,13 +292,13 @@ do
         xt=xm*clonc-yp*slonc
 
          !Find longitude & latitude then bi-linearly interpolate qq:
-        ri=dli*(pi+atan2(yt,xt))
+        ri=recipLongGridSpacing*(pi+atan2(yt,xt))
         i=1+int(ri)
         ip1=1+mod(i,numLongGridPts)
         botTopo=float(i)-ri
         aa=one-botTopo
 
-        rj=dli*(hpidl+asin(zt))
+        rj=recipLongGridSpacing*(latGridOffset+asin(zt))
         j=int(rj)
         jp1=j+1
         cc=rj-float(j)

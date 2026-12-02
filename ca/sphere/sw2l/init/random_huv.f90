@@ -15,7 +15,7 @@ implicit none
 double precision:: h1(numLatGridPts,numLongGridPts), h2(numLatGridPts,numLongGridPts)
 double precision:: d1(numLatGridPts,numLongGridPts), d2(numLatGridPts,numLongGridPts)
 double precision:: g1(numLatGridPts,numLongGridPts), g2(numLatGridPts,numLongGridPts)
-double precision:: z1(numLatGridPts,numLongGridPts), z2(numLatGridPts,numLongGridPts)
+double precision:: zeta1(numLatGridPts,numLongGridPts), zeta2(numLatGridPts,numLongGridPts)
 double precision:: qAnom1(numLatGridPts,numLongGridPts), qAnom2(numLatGridPts,numLongGridPts)
 double precision:: u1(numLatGridPts,numLongGridPts), u2(numLatGridPts,numLongGridPts)
 
@@ -58,27 +58,27 @@ call generate_random_field(d2, qmax, ordbeg, ordend)
 qmax = 5.0d0
 ordbeg = 4
 ordend = 6
-call generate_random_field(z1, qmax, ordbeg, ordend)
+call generate_random_field(zeta1, qmax, ordbeg, ordend)
 
 ! Ensure zero domain average:
-qmax = average(z1)
-z1 = z1 - qmax
+qmax = average(zeta1)
+zeta1 = zeta1 - qmax
 
 ! Generate random field for z_2:
 qmax = 3.0d0
 ordbeg = 1
 ordend = 12
-call generate_random_field(z2, qmax, ordbeg, ordend)
+call generate_random_field(zeta2, qmax, ordbeg, ordend)
 
 ! Ensure zero domain average:
-qmax = average(z2)
-z2 = z2 - qmax
+qmax = average(zeta2)
+zeta2 = zeta2 - qmax
 
 !------------------------------------------------------
 ! Compute PV in each layer:
 do i=1,numLongGridPts
-   qAnom1(:,i) = (z1(:,i)+cof)/(one+h1(:,i))
-   qAnom2(:,i) = (z2(:,i)+cof)/(one+h2(:,i))
+   qAnom1(:,i) = (zeta1(:,i)+cof)/(one+h1(:,i))
+   qAnom2(:,i) = (zeta2(:,i)+cof)/(one+h2(:,i))
 enddo
 
 ! Write PV field:
@@ -105,8 +105,8 @@ close(11)
 ! Write zeta:
 open(11,file = 'zz0_init.r8',form = 'unformatted', &
       access = 'direct',status = 'replace',recl = 2*nbytes)
-write(11,rec=1) zero,z1
-write(11,rec=2) zero,z2
+write(11,rec=1) zero,zeta1
+write(11,rec=2) zero,zeta2
 close(11)
 
 !------------------------------------------------------
@@ -119,22 +119,22 @@ call forfft(numLatGridPts,numLongGridPts,h2,trig,factors)
 ! ==> Layer 1 <==
 
 ! Convert the relative vorticity to semi-spectral space:
-call forfft(numLatGridPts,numLongGridPts,z1,trig,factors) 
+call forfft(numLatGridPts,numLongGridPts,zeta1,trig,factors) 
 
 ! Invert Laplace's operator on relative vorticity:
-call laplinv(z1,wka,u1)
+call laplinv(zeta1,wka,u1)
 ! Here the streamfunction is wka while d(wka)/dlat = u_1.
 
 ! Flip sign of u_1 (in semi-spectral space):
 u1 = -u1
 
 ! Get pressure term:
-wka = csq1*h1+densityRatio*csq2*h2
+wka = gravWaveSpeedSqrd1*h1+densityRatio*gravWaveSpeedSqrd2*h2
 call laplace(wka,wkb)
 
 ! Add things up to define gamma_1 (in semi-spectral space):
 do m=1,numLongGridPts
-  g1(:,m)=cof*z1(:,m)-beta*u1(:,m)-wkb(:,m)
+  g1(:,m)=cof*zeta1(:,m)-beta*u1(:,m)-wkb(:,m)
 enddo
 
 ! Convert u_1 & gamma_1 to physical space for output below:
@@ -144,22 +144,22 @@ call revfft(numLatGridPts,numLongGridPts,g1,trig,factors)
 ! ==> Layer 2 <==
 
 ! Convert the relative vorticity to semi-spectral space:
-call forfft(numLatGridPts,numLongGridPts,z2,trig,factors) 
+call forfft(numLatGridPts,numLongGridPts,zeta2,trig,factors) 
 
 ! Invert Laplace's operator on relative vorticity:
-call laplinv(z2,wka,u2)
+call laplinv(zeta2,wka,u2)
 ! Here the streamfunction is wka while d(wka)/dlat = u_2.
 
 ! Flip sign of u_2 (in semi-spectral space):
 u2 = -u2
 
 ! Get pressure term:
-wka = csq1*h1+csq2*h2
+wka = gravWaveSpeedSqrd1*h1+gravWaveSpeedSqrd2*h2
 call laplace(wka,wkb)
 
 ! Add things up to define gamma_2 (in semi-spectral space):
 do m=1,numLongGridPts
-  g2(:,m)=cof*z2(:,m)-beta*u2(:,m)-wkb(:,m)
+  g2(:,m)=cof*zeta2(:,m)-beta*u2(:,m)-wkb(:,m)
 enddo
 
 ! Convert u_2 & gamma_2 to physical space for output below:

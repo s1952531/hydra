@@ -29,7 +29,7 @@ use spherical
 implicit none
 
  !Global variables:
-double precision:: poly(numLatGridPts,ntot), wave(ntot)
+double precision:: poly(numLatGridPts,numSpherHarms), wave(numSpherHarms)
 double precision:: sinphi(numLatGridPts), cosphi(numLatGridPts), lambda(numLongGridPts)
 double precision:: rmsfac
 
@@ -53,7 +53,7 @@ integer:: i, j, k, m, n
 !-----------------------------------------------------------------
  !Define half-grid values of sinphi = sin(latitude):
 do j = 1, numLatGridPts
-  sinphi(j) = sin(dl*(dble(j)-0.5d0)-hpi)
+  sinphi(j) = sin(longGridSpacing*(dble(j)-0.5d0)-hpi)
 enddo
 
  !Define cos(lat):
@@ -64,7 +64,7 @@ rmsfac=1.d0/((f1112*(cosphi(1)+cosphi(numLatGridPts))+sum(cosphi(2:numLatGridPts
 
  !Define longitudes:
 do i = 1, numLongGridPts
-  lambda(i) = dl*dble(i-1)-pi
+  lambda(i) = longGridSpacing*dble(i-1)-pi
 enddo
 
  !Initialise random number generator:
@@ -122,7 +122,7 @@ integer:: i, k
 !-----------------------------------------------------------------
  !Generate random field:
 ff = 0.d0
-do k = 1,ntot
+do k = 1,numSpherHarms
    !Random phase (theta):
   call random_number(theta)       !   0 < theta < 1 here
   theta = pi*(2.d0*theta-1.d0)    ! -pi < theta < pi now
