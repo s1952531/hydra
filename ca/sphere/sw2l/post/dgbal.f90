@@ -247,13 +247,11 @@ implicit none
 
  !Local parameters and variables:
 
-double precision,parameter:: tole=1.d-14
- !tole: relative energy norm error in successive iterates when finding
- !      dj, gj, hj, uj & vj from qj(for j = 1 & 2). The energy norm is
- !      <du1^2+dv1^2+c_1^2*dh1^2> + (rho_2/rho_1)*(H_2/H_1)*
- !      <du2^2+dv2^2+c_2^2*dh2^2>
- !      where <:> means a horizontal domain average and (duj,dvj,dhj)
- !      is the difference from the previous guess.
+double precision,parameter:: toler=1.d-12
+ !For convergence, we require 
+ !    sqrt(<dh1^2> + (rho_2/rho_1)*(H_2/H_1)*<dh2^2>) < toler
+ !where <:> means a horizontal domain average and dhj for j = 1 & 2
+ !is the difference in h1 & h2 from the previous guess.
 
 double precision,parameter:: wgt=0.5d0, wgtc=1.d0-wgt
  !wgt: relaxation parameter used to speed convergence (wgt near 1 fails)
@@ -265,7 +263,7 @@ double precision:: vd1(numLatGridPts,numLongGridPts),vd2(numLatGridPts,numLongGr
  !Mode values of the height anomaly:
 double precision:: hm1(ng,nt),hm2(ng,nt)
 
- !Previous guesses needed to compute the energy norm:
+ !Previous guesses needed to compute the height error:
 double precision:: h1o(numLatGridPts,numLongGridPts),h2o(numLatGridPts,numLongGridPts)
 double precision:: u1o(numLatGridPts,numLongGridPts),u2o(numLatGridPts,numLongGridPts)
 double precision:: v1o(numLatGridPts,numLongGridPts),v2o(numLatGridPts,numLongGridPts)
@@ -278,7 +276,7 @@ double precision:: sgs1(numLatGridPts,numLongGridPts),sgs2(numLatGridPts,numLong
 double precision:: wka(numLatGridPts,numLongGridPts),wkb(numLatGridPts,numLongGridPts),wkc(numLatGridPts,numLongGridPts),wkd(numLatGridPts,numLongGridPts)
 
  !Other quantities:
-double precision:: enorm
+double precision:: hnorm
 integer:: i,m
 logical:: first
 
@@ -315,10 +313,10 @@ call remove_mean_spec(zeta2)
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Iteratively solve for hj, uj & vj (initial guess for dj = gj = 0):
 
- !Energy norm error (must be > tole to start):
-enorm=one
+ !R.m.s. height error (must be > toler to start):
+hnorm=one
 first=.true.
-do while (enorm > tole)
+do while (hnorm > toler)
    !Save previous fields to be able to compute error below:
   h1o=h1
   h2o=h2
@@ -431,12 +429,9 @@ do while (enorm > tole)
   call revfft(numLatGridPts,numLongGridPts,u2,trig,factors)
   call revfft(numLatGridPts,numLongGridPts,v2,trig,factors)
 
-   !Compute relative error (measured by the energy norm):
-  wka=        (u1-u1o)**2+(v1-v1o)**2+gravWaveSpeedSqrd1*(h1-h1o)**2 &
-       +layerMassRatio*((u2-u2o)**2+(v2-v2o)**2+gravWaveSpeedSqrd2*(h2-h2o)**2)
-  wkb=u1**2+v1**2+gravWaveSpeedSqrd1*h1**2+layerMassRatio*(u2**2+v2**2+gravWaveSpeedSqrd2*h2**2)
-  enorm=sqrt(average(wka)/(average(wkb)+small))
-   !Small = 1.d-12 is added to avoid dividing by zero for a rest state
+   !Compute rms error in height field:
+  wka=(h1-h1o)**2+mrat*(h2-h2o)**2
+  hnorm=sqrt(average(wka))
 
    !Employ relaxation to improve convergence:
   h1=wgt*h1+wgtc*h1o
@@ -456,11 +451,11 @@ enddo
  !Iterate to find all the balanced fields, including delta & gamma:
 !@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
- !Energy norm error (must be > tole to start):
-enorm=one
+ !R.m.s. height error (must be > toler to start):
+hnorm=one
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-do while (enorm > tole)
-   !Save previous fields to be able to compute error below:
+do while (hnorm > toler)
+   !Save previous fields to be able to use relaxation:
   h1o=h1
   h2o=h2
   u1o=u1
@@ -613,12 +608,9 @@ do while (enorm > tole)
   call revfft(numLatGridPts,numLongGridPts,v1,trig,factors)
   call revfft(numLatGridPts,numLongGridPts,v2,trig,factors)
 
-   !Compute relative error (measured by the energy norm):
-  wka=        (u1-u1o)**2+(v1-v1o)**2+gravWaveSpeedSqrd1*(h1-h1o)**2 &
-       +layerMassRatio*((u2-u2o)**2+(v2-v2o)**2+gravWaveSpeedSqrd2*(h2-h2o)**2)
-  wkb=u1**2+v1**2+gravWaveSpeedSqrd1*h1**2+layerMassRatio*(u2**2+v2**2+gravWaveSpeedSqrd2*h2**2)
-  enorm=sqrt(average(wka)/(average(wkb)+small))
-   !Small = 1.d-12 is added to avoid dividing by zero for a rest state
+   !Compute rms error in height field:
+  wka=(h1-h1o)**2+mrat*(h2-h2o)**2
+  hnorm=sqrt(average(wka))
   
    !Employ relaxation to improve convergence:
   h1=wgt*h1+wgtc*h1o
