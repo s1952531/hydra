@@ -220,12 +220,12 @@ contains
 
 !============================================================================
 
-subroutine opgrid(rlatc,rlonc,ny,nx,contourIdxToLayerIdx)
+subroutine opgrid(rlatc,rlonc,ny,nx,iz)
 ! Projects lat-lon data in an r4 file orthographically
 
 implicit none
 
-integer:: ny,nx,contourIdxToLayerIdx
+integer:: ny,nx,iz
 
 integer:: i,j,loop,iread
 integer:: iy,iz,ic,ip1,jp1
@@ -264,7 +264,7 @@ loop=0
 do
   loop=loop+1
    !Read each frame of the data:
-  read(10+contourIdxToLayerIdx,rec=loop,iostat=iread) t,qq(1:numLatGridPts,1:numLongGridPts)
+  read(10+iz,rec=loop,iostat=iread) t,qq(1:numLatGridPts,1:numLongGridPts)
   if (iread /= 0) exit 
 
    !Copy latitudes adjacent to poles (j = 1 and numLatGridPts) with a pi
@@ -313,7 +313,7 @@ do
   enddo
 
    !Write character image:
-  write(20+contourIdxToLayerIdx,rec=loop) qqop
+  write(20+iz,rec=loop) qqop
 enddo
 
 end subroutine opgrid
