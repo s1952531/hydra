@@ -9,7 +9,7 @@
 
 #========== Perform the generic imports =========
 import warnings
-import recipLongGridSpacing as np
+import numpy as np
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import make_axes_locatable

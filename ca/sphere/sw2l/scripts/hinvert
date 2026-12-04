@@ -7,7 +7,7 @@
 # Writtem 30 October 2026 by D G Dritschel @ Kyoto
 #=================================================================
 
-import recipLongGridSpacing as np
+import numpy as np
 
 #-----------------------------------------------------------------
 # Specify constants:

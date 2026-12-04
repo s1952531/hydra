@@ -5,7 +5,7 @@
 
 #=====perform the various imports========
 import warnings
-import recipLongGridSpacing as np
+import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 # Set default plot save resolution to a large value:

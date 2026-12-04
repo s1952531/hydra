@@ -6,7 +6,7 @@
 
 #=====perform various generic imports=====
 import os,warnings
-import recipLongGridSpacing as np
+import numpy as np
 import matplotlib.patches as mpatches
 import matplotlib as mpl
 import matplotlib.pyplot as plt
